@@ -1,0 +1,144 @@
+import {
+  AcGiMTextData,
+  AcGiSubEntityTraits,
+  AcGiTextStyle
+} from '@mlightcad/data-model'
+import { MTextData, MTextObject } from '@mlightcad/mtext-renderer'
+
+import { AcTrMTextRenderer } from '../renderer/AcTrMTextRenderer'
+import { AcTrRenderContext } from '../renderer/AcTrRenderContext'
+import { resolveMTextRenderRoot } from '../util/AcTrObjectUserData'
+import {
+  chineseLabelDisplayStyle,
+  hasStrokeGlyphs,
+  nativeTextBaselineOffset
+} from '../util/AcTrTextBaseline'
+import { AcTrGlyphEntity } from './AcTrGlyphEntity'
+
+/**
+ * Display object for a CAD MTEXT entity rendered through the mtext-renderer.
+ */
+export class AcTrMText extends AcTrGlyphEntity {
+  /** Source MTEXT data from the CAD database. */
+  private _text: AcGiMTextData
+
+  /**
+   * Creates an MTEXT display object.
+   *
+   * @param text MTEXT content and placement from the CAD database.
+   * @param traits CAD sub-entity traits used to resolve color and layer behavior.
+   * @param style Text style applied by the mtext-renderer.
+   * @param context Active renderer context that owns style and batching policy.
+   * @param delay When `true`, skips the initial draw so callers can finish setup first.
+   */
+  constructor(
+    text: AcGiMTextData,
+    traits: AcGiSubEntityTraits,
+    style: AcGiTextStyle,
+    context: AcTrRenderContext,
+    _delay: boolean = false
+  ) {
+    super(context, traits, { ...style })
+    this._text = text
+    // Geometry is built by syncDraw/asyncDraw in AcTrView2d / AcTrGroup so
+    // font-awaiting asyncDraw can run without blocking other entity converts.
+  }
+
+  /**
+   * Builds renderer input with Z flattened for the 2D plan-view camera.
+   *
+   * Orthographic views use a narrow near/far band around the camera. MTEXT
+   * often carries large DWG elevations while linework/symbols on the same
+   * layer may sit at Z=0, so preserving insertion Z would depth-clip glyphs
+   * even though the label's XY is inside the viewport.
+   *
+   * @returns MTEXT payload suitable for the mtext-renderer.
+   */
+  private toPlanViewMTextData(): MTextData {
+    const source = this._text as MTextData
+    const position = source.position
+    return {
+      ...source,
+      position: { x: position.x, y: position.y, z: 0 }
+    }
+  }
+
+  private applyNativeTextBaseline(rendered: MTextObject): MTextObject {
+    // Inspect actual glyphs, not the main-thread font cache: fonts loaded in
+    // workers are absent from that cache. SHX strokes already use the DXF
+    // baseline; only mesh glyphs need the legacy half-cell display correction.
+    const offset = nativeTextBaselineOffset(
+      this._text as MTextData,
+      hasStrokeGlyphs(rendered)
+    )
+    if (offset) {
+      const root = resolveMTextRenderRoot(rendered)
+      const rotation = this._text.rotation ?? 0
+      root.position.x += Math.sin(rotation) * offset
+      root.position.y -= Math.cos(rotation) * offset
+      root.updateMatrix()
+      root.updateMatrixWorld(true)
+    }
+    return rendered
+  }
+
+  /**
+   * @inheritdoc
+   */
+  protected override getDrawPosition() {
+    return this._text.position
+  }
+
+  /**
+   * @inheritdoc
+   */
+  protected override renderSync(renderer: AcTrMTextRenderer) {
+    return this.applyNativeTextBaseline(
+      renderer.syncRenderMText(
+        this.toPlanViewMTextData(),
+        chineseLabelDisplayStyle(this._text as MTextData, this._style),
+        this._colorSettings
+      )
+    )
+  }
+
+  /**
+   * @inheritdoc
+   */
+  protected override async renderAsync(renderer: AcTrMTextRenderer) {
+    const rendered = await renderer.asyncRenderMText(
+      this.toPlanViewMTextData(),
+      chineseLabelDisplayStyle(this._text as MTextData, this._style),
+      this._colorSettings
+    )
+    return this.applyNativeTextBaseline(rendered)
+  }
+
+  /**
+   * @inheritdoc
+   */
+  protected override describeRenderFailure() {
+    return `mtext '${this._text.text}'`
+  }
+
+  /**
+   * Preserves MTEXT payload across INSERT template clones.
+   *
+   * {@link AcTrEntity.fastDeepClone} would otherwise create a plain
+   * {@link AcTrEntity} shell that can no longer {@link asyncDraw} glyphs.
+   */
+  override fastDeepClone() {
+    const cloned = new AcTrMText(
+      {
+        ...this._text,
+        position: { ...this._text.position }
+      },
+      this.traitsForClone(),
+      { ...this._style },
+      this.renderContext
+    )
+    cloned.copyGlyphIdentity(this)
+    this.copyGeometry(this, cloned)
+    return cloned
+  }
+}

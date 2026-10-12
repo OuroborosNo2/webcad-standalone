@@ -1,0 +1,92 @@
+import { sceneBatchesToSvg } from '../src/AcApSceneVectorSvg'
+import type { AcExLineBatch, AcExMeshBatch } from '@mlightcad/cad-html-plugin'
+
+const line = (overrides: Partial<AcExLineBatch> = {}): AcExLineBatch => ({
+  layer: '0',
+  color: 0xff0000,
+  offset: [10, 20, 0],
+  positions: new Float32Array([0, 0, 0, 10, 0, 0]),
+  ...overrides
+})
+const mesh = (overrides: Partial<AcExMeshBatch> = {}): AcExMeshBatch => ({
+  layer: '0',
+  color: 0,
+  offset: [0, 0, 0],
+  positions: new Float32Array([0, 0, 0, 10, 0, 0, 0, 10, 0]),
+  indices: new Uint32Array([0, 1, 2]),
+  ...overrides
+})
+
+test('preserves world offsets, CAD Y orientation, color and outline-only text', () => {
+  const svg = sceneBatchesToSvg([line()], [mesh()])
+  expect(svg).toContain('M10 -20L20 -20')
+  expect(svg).toContain('stroke="#ff0000"')
+  expect(svg).toContain('M0 0L10 0L0 -10Z')
+  expect(svg).not.toMatch(/<(text|image)\b/)
+})
+
+test('keeps centerline gaps instead of converting them to continuous lines', () => {
+  const svg = sceneBatchesToSvg(
+    [
+      line({
+        linePattern: { pattern: [2, -2], patternLength: 4, viewportScale: 1 }
+      })
+    ],
+    []
+  )
+  expect(svg).toContain('M10 -20L12 -20M14 -20L16 -20M18 -20L20 -20')
+})
+
+test('materializes a hatch as clipped vector strokes, never solid fill', () => {
+  const svg = sceneBatchesToSvg(
+    [],
+    [
+      mesh({
+        hatchPattern: {
+          patternAngle: 0,
+          patternLines: [
+            {
+              angle: 0,
+              base: [0, 0],
+              offset: [0, 2],
+              dashLengths: [],
+              patternLength: 0
+            }
+          ]
+        }
+      })
+    ]
+  )
+  expect(svg).toContain('<clipPath')
+  expect(svg).toContain('clip-path="url(#hatch-0)"')
+  expect(svg).toContain('M0 -2L10 -2')
+  expect(svg).not.toContain('<path fill="#000000"')
+})
+
+test('rejects unsupported gradients, invalid coordinates and empty scenes', () => {
+  expect(() => sceneBatchesToSvg([], [])).toThrow('Empty')
+  expect(() => sceneBatchesToSvg([line({ offset: [NaN, 0, 0] })], [])).toThrow(
+    'Non-finite'
+  )
+  expect(() =>
+    sceneBatchesToSvg(
+      [],
+      [
+        mesh({
+          gradientFill: {
+            startColor: 0,
+            endColor: 1,
+            angle: 0,
+            shift: 0,
+            gradientType: 0
+          }
+        })
+      ]
+    )
+  ).toThrow('Gradient')
+})
+
+test('bounds include binding text outside the drawing frame', () => {
+  const svg = sceneBatchesToSvg([line({ offset: [-25, 0, 0] })], [mesh()])
+  expect(svg).toContain('viewBox="-25.35 -10.35 35.7 10.7"')
+})

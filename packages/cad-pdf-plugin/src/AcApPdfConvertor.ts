@@ -1,0 +1,229 @@
+import type { AcApContext, AcTrView2d } from '@mlightcad/cad-simple-viewer'
+import {
+  AcApSettingManager,
+  resolveExportDownloadName
+} from '@mlightcad/cad-simple-viewer'
+import { AcSvgRenderer } from '@mlightcad/cad-svg-plugin'
+import { jsPDF } from 'jspdf'
+import { svg2pdf } from 'svg2pdf.js'
+import { collectBatchesFromObject3D } from '@mlightcad/cad-html-plugin'
+import { sceneBatchesToSvg } from './AcApSceneVectorSvg'
+import { waitForPdfSceneReady } from './AcApSceneReady'
+
+import {
+resolveWebCadEmbeddedFont
+} from './AcApPdfFontResolver'
+
+export interface AcApPdfExportOptions {
+  /** Export the displayed glyph outlines, without a second text-layout pass. */
+  renderedScene?: boolean
+  pageWidthMm?: number
+  pageHeightMm?: number
+  frameBBox?: [number, number, number, number]
+  fitMargin?: number
+  backgroundColor?: number
+  showLineWeight?: boolean
+  hairlineWidthMm?: number
+  fontUrl?: string
+  fontFamily?: string
+  /** Song-style TTF used by source text styles such as SimSun/STSong. */
+  songFontUrl?: string
+  songFontFamily?: string
+}
+
+/**
+ * Utility class for converting CAD drawings to PDF format.
+ *
+ * Reuses the SVG renderer pipeline and converts the resulting SVG to a
+ * vector PDF using jsPDF + svg2pdf.js.
+ */
+export class AcApPdfConvertor {
+  /**
+   * Renders the current drawing to PDF and triggers a browser download.
+   */
+  async convert(context: AcApContext, options: AcApPdfExportOptions = {}) {
+    const svgString = await this.buildSvg(context, options)
+    const downloadName = resolveExportDownloadName(
+      context.doc.fileName || context.doc.docTitle,
+      'pdf'
+    )
+    await this.downloadAsPdf(svgString, downloadName, options)
+  }
+
+  async buildSvg(
+    context: AcApContext,
+    options: AcApPdfExportOptions = {}
+  ): Promise<string> {
+    if (options.renderedScene) {
+      const view = context.view as AcTrView2d
+      await waitForPdfSceneReady(view)
+      const scene = view.cadScene
+      const layout = scene.activeLayout
+      if (!layout) throw new Error('No rendered layout available for vector PDF')
+      const lines = []
+      const meshes = []
+      for (const [, layer] of layout.layers) {
+        const state = scene.layers.get(layer.name)
+        if (state?.isOff || state?.isFrozen) continue
+        const batches = collectBatchesFromObject3D(layer.internalObject)
+        lines.push(...batches.lineBatches)
+        meshes.push(...batches.meshBatches)
+      }
+      return sceneBatchesToSvg(lines, meshes)
+    }
+    AcSvgRenderer.prepareExport()
+
+    const entities =
+      context.doc.database.tables.blockTable.modelSpace.newIterator()
+    const renderer = new AcSvgRenderer()
+    this.configureRenderer(
+      renderer,
+      context,
+      options.backgroundColor,
+      options.showLineWeight
+    )
+
+    for (const entity of entities) {
+      entity.worldDraw(renderer)
+    }
+    return renderer.exportAsync()
+  }
+
+  private configureRenderer(
+    renderer: AcSvgRenderer,
+    context: AcApContext,
+    backgroundColor?: number,
+    showLineWeight?: boolean
+  ) {
+    const db = context.doc.database
+    renderer.ltscale = db.ltscale
+    renderer.celtscale = db.celtscale
+    renderer.showLineWeight = showLineWeight ?? !!db.lwdisplay
+    renderer.setFontMapping(AcApSettingManager.instance.fontMapping)
+
+    const view = context.view as { backgroundColor?: number } | undefined
+    const bg = backgroundColor ?? view?.backgroundColor ?? 0xffffff
+    renderer.currentBackgroundColor = bg
+    renderer.changeForeground(bg === 0 ? 0xffffff : 0x000000)
+  }
+
+  private async downloadAsPdf(
+    svgString: string,
+    downloadName: string,
+    options: AcApPdfExportOptions
+  ) {
+    const parser = new DOMParser()
+    const svgDoc = parser.parseFromString(svgString, 'image/svg+xml')
+    const svgEl = svgDoc.documentElement as unknown as SVGSVGElement
+
+    if (options.frameBBox) {
+      const [minX, minY, maxX, maxY] = options.frameBBox
+      const width = Math.max(maxX - minX, 1e-6)
+      const height = Math.max(maxY - minY, 1e-6)
+      const margin = Math.max(options.fitMargin ?? 1.02, 1)
+      const paddedWidth = width * margin
+      const paddedHeight = height * margin
+      svgEl.setAttribute(
+        'viewBox',
+        `${(minX + maxX - paddedWidth) / 2} ${-(minY + maxY + paddedHeight) / 2} ${paddedWidth} ${paddedHeight}`
+      )
+    }
+
+    const vb = svgEl.getAttribute('viewBox')?.trim().split(/\s+/).map(Number)
+    const vbWidth = vb && vb.length === 4 ? Math.abs(vb[2]) : 297
+    const vbHeight = vb && vb.length === 4 ? Math.abs(vb[3]) : 210
+    const pageWidth = options.pageWidthMm ?? vbWidth
+    const pageHeight = options.pageHeightMm ?? vbHeight
+    const scale = Math.min(pageWidth / vbWidth, pageHeight / vbHeight)
+    const drawWidth = vbWidth * scale
+    const drawHeight = vbHeight * scale
+    const offsetX = (pageWidth - drawWidth) / 2
+    const offsetY = (pageHeight - drawHeight) / 2
+
+    if (options.hairlineWidthMm) {
+      const svgStrokeWidth = options.hairlineWidthMm / scale
+      svgEl.querySelectorAll('[vector-effect="non-scaling-stroke"]').forEach(element => {
+        element.setAttribute('stroke-width', String(svgStrokeWidth))
+        element.removeAttribute('vector-effect')
+      })
+    }
+
+    const orientation = pageWidth >= pageHeight ? 'landscape' : 'portrait'
+
+    const pdf = new jsPDF({
+      orientation,
+      unit: 'mm',
+      format: [pageWidth, pageHeight],
+      compress: true,
+      floatPrecision: 6
+    })
+
+    if (options.fontUrl && !options.renderedScene) {
+      const fontFamily = options.fontFamily || 'WEBCADFangSong'
+      await this.registerEmbeddedFont(pdf, options.fontUrl, fontFamily, 'webcad-fangsong.ttf')
+      const songFontFamily = options.songFontUrl
+        ? options.songFontFamily || 'WEBCADSong'
+        : undefined
+      if (options.songFontUrl && songFontFamily) {
+        await this.registerEmbeddedFont(pdf, options.songFontUrl, songFontFamily, 'webcad-song.ttf')
+      }
+      svgEl.querySelectorAll('text').forEach(text => {
+        const family = this.resolveEmbeddedTextFont(text, fontFamily, songFontFamily)
+        text.setAttribute('font-family', family)
+        text.querySelectorAll('tspan').forEach(span => span.setAttribute('font-family', family))
+      })
+    }
+
+    await svg2pdf(svgEl, pdf, {
+      x: offsetX,
+      y: offsetY,
+      width: drawWidth,
+      height: drawHeight
+    })
+
+    pdf.save(downloadName)
+  }
+
+  private async registerEmbeddedFont(
+    pdf: jsPDF,
+    fontUrl: string,
+    fontFamily: string,
+    fileName: string
+  ): Promise<void> {
+    const response = await fetch(fontUrl)
+    if (!response.ok) {
+      throw new Error(`PDF font request failed (${fontFamily}): ${response.status}`)
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    let binary = ''
+    const chunkSize = 0x8000
+    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
+    }
+    pdf.addFileToVFS(fileName, btoa(binary))
+    for (const style of ['normal', 'bold', 'italic', 'bolditalic']) {
+      pdf.addFont(fileName, fontFamily, style)
+    }
+  }
+
+  private resolveEmbeddedTextFont(
+    text: SVGTextElement,
+    fallbackFontFamily: string,
+    songFontFamily?: string
+  ): string {
+    if (!songFontFamily) return fallbackFontFamily
+    const declaredFamilies = [
+      text.getAttribute('font-family') || '',
+      text.getAttribute('style') || '',
+      ...Array.from(text.querySelectorAll(':scope > tspan')).flatMap(span => [
+        span.getAttribute('font-family') || '',
+        span.getAttribute('style') || ''
+      ])
+    ].join(' ')
+    return resolveWebCadEmbeddedFont(
+      declaredFamilies,
+      fallbackFontFamily,
+      songFontFamily
+    )
+  }
+}

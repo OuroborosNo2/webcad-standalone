@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>WebCAD 同源集成示例</title>
+<style>body{margin:0;font:14px system-ui}header{padding:12px;background:#eaf1f7;display:flex;gap:12px;align-items:center}iframe{width:100%;height:calc(100vh - 100px);border:0}#status{padding:8px}</style>
+<header><strong>项目侧示例</strong><input id="file" type="file" accept=".dwg,.dxf" disabled><button id="info" disabled>读取图纸信息</button><button id="save" disabled>取得 DXF 并下载</button></header>
+<div id="status">等待 WebCAD 初始化…</div><iframe id="viewer" src="/" title="WebCAD"></iframe>
+<script type="module">
+const frame = document.querySelector('#viewer'), status = document.querySelector('#status'), pending = new Map();
+function call(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    const timer = setTimeout(() => {pending.delete(id);reject(Error('响应超时，请先检查图纸状态，不自动重试编辑。'));}, 240000);
+    pending.set(id, {resolve, reject, timer});
+    frame.contentWindow.postMessage({type:'webcad.request',version:'1.0',id,method,params}, location.origin);
+  });
+}
+window.addEventListener('message', e => {
+  if(e.origin !== location.origin || e.source !== frame.contentWindow) return;
+  if(e.data?.type === 'webcad.ready' && e.data.version === '1.0') {
+    document.querySelectorAll('header input,header button').forEach(x=>x.disabled=false);status.textContent='已连接，可选择文件。';return;
+  }
+  if(e.data?.type !== 'webcad.response' || e.data.version !== '1.0')return;
+  const job=pending.get(e.data.id);if(!job)return;clearTimeout(job.timer);pending.delete(e.data.id);
+  if(e.data.ok)job.resolve(e.data.data);else job.reject(Error(e.data.error.code+': '+e.data.error.message));
+});
+document.querySelector('#file').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;status.textContent='正在打开…';await call('document.open',{name:file.name,bytes:await file.arrayBuffer()});status.textContent='图纸已打开。';}catch(e){status.textContent=e.message;}};
+document.querySelector('#info').onclick=async()=>{try{status.textContent=JSON.stringify(await call('document.info'));}catch(e){status.textContent=e.message;}};
+document.querySelector('#save').onclick=async()=>{try{const result=await call('document.export');const url=URL.createObjectURL(new Blob([result.bytes],{type:result.mime}));const a=document.createElement('a');a.href=url;a.download=result.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='已取得 DXF 字节并下载；可将这些字节交给自己的存储接口。';}catch(e){status.textContent=e.message;}};
+</script></html>

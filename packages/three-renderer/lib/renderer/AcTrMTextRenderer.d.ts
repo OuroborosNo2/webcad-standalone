@@ -1,0 +1,94 @@
+import { ColorSettings, DefaultFontsPreset, type MemoryUsageReport, MTextData, MTextObject, RenderMode, ShapeData, TextStyle } from '@mlightcad/mtext-renderer';
+import { AcTrStyleManager } from '../style/AcTrStyleManager';
+/**
+ * Singleton class for managing MText rendering using WebWorkerRenderer
+ */
+export declare class AcTrMTextRenderer {
+    private static _instance;
+    private _workerUrl?;
+    private _renderer?;
+    private _fontUrl?;
+    private _renderMode?;
+    private _styleManager?;
+    private _defaultFonts?;
+    private _lazyFontLoading?;
+    private _awaitFontsBeforeDraw?;
+    private constructor();
+    /**
+     * Get the singleton instance of AcTrMTextRenderer
+     */
+    static getInstance(): AcTrMTextRenderer;
+    /**
+     * Override text renderer's default style manager with cad-viewer's style manager so
+     * that cad-viewer's style manager can manage materials used by texts too.
+     * @param value - New style manager
+     */
+    overrideStyleManager(value: AcTrStyleManager): void;
+    /**
+     * Set URL to load fonts
+     * @param value - URL to load fonts
+     */
+    setFontUrl(value: string): void;
+    /**
+     * Set render mode to use by mtext renderer
+     * @param mode - Render mode
+     */
+    setRenderMode(mode: RenderMode): void;
+    /**
+     * Sets the default text and symbol font fallback chains on the active renderer
+     * and syncs them to Web Workers.
+     *
+     * @param fonts - A preset name, a single font name, or an ordered list of font names
+     */
+    setDefaultFonts(fonts: DefaultFontsPreset | string | readonly string[]): Promise<void>;
+    /**
+     * Mirrors {@link FontManager.lazyFontLoading} onto the main thread and worker pool.
+     */
+    setLazyFontLoading(enabled: boolean): Promise<void>;
+    /**
+     * When true with lazy loading, {@link asyncRenderMText} / {@link asyncRenderShape}
+     * wait for referenced fonts before building glyph geometry.
+     */
+    setAwaitFontsBeforeDraw(enabled: boolean): Promise<void>;
+    /**
+     * Render MText using the current mode asynchronously
+     */
+    asyncRenderMText(mtextContent: MTextData, textStyle: TextStyle, colorSettings?: ColorSettings): Promise<MTextObject>;
+    /**
+     * Render MText using the current mode synchronously
+     */
+    syncRenderMText(mtextContent: MTextData, textStyle: TextStyle, colorSettings?: ColorSettings): MTextObject;
+    asyncRenderShape(shapeContent: ShapeData, textStyle: TextStyle, colorSettings?: ColorSettings): Promise<MTextObject>;
+    syncRenderShape(shapeContent: ShapeData, textStyle: TextStyle, colorSettings?: ColorSettings): MTextObject;
+    /**
+     * Initialize the renderer.
+     *
+     * When render mode is `main`, the unified renderer is created without
+     * eagerly spawning web workers. The worker URL is still stored so worker
+     * mode can be enabled later if needed.
+     *
+     * @param workerUrl - URL to the worker script used when render mode is `worker`
+     */
+    initialize(workerUrl?: string | URL): void;
+    /**
+     * Estimates memory used by mtext-renderer (loaded fonts, caches, workers).
+     *
+     * Prefers {@link UnifiedRenderer.estimateMemoryUsage} when the renderer is
+     * initialized; otherwise falls back to the main-thread {@link FontManager}.
+     */
+    estimateMemoryUsage(): Promise<MemoryUsageReport>;
+    /**
+     * Dispose of the renderer and reset cached configuration.
+     */
+    dispose(): void;
+    /**
+     * Dispose and discard the singleton instance.
+     */
+    static resetInstance(): void;
+    private ensureRendererCreated;
+    private applyFontUrl;
+    private applyDefaultFonts;
+    private applyLazyFontLoading;
+    private applyAwaitFontsBeforeDraw;
+}
+//# sourceMappingURL=AcTrMTextRenderer.d.ts.map

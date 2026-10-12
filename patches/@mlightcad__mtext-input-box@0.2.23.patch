@@ -1,0 +1,52 @@
+diff --git a/dist/viewer/viewer.d.ts b/dist/viewer/viewer.d.ts
+index 7c1e3e9d07ee5e382e5394fa1fce2a3b3929514d..ef8977166bd7594ea1e6c5cd400df28d5aba6be0 100644
+--- a/dist/viewer/viewer.d.ts
++++ b/dist/viewer/viewer.d.ts
+@@ -273,10 +273,8 @@ export declare class MTextInputBox {
+      */
+     getLineSpacingFactor(): number;
+     /**
+-     * Applies paragraph line spacing from ribbon-style multiples (`1` = default /
+-     * single, `2` = default plus one text-line height of extra gap, etc.).
+-     * Values in `(0, 1)` are still treated as raw renderer `lineSpaceFactor`
+-     * for callers that set CAD factors directly.
++     * Applies the CAD baseline-spacing multiplier directly (`1` = single,
++     * `2` = double), matching the patched renderer and DXF group 44.
+      */
+     setLineSpacingFactor(factor: number): void;
+     /** Clears the explicit line spacing override and uses the renderer default. */
+diff --git a/dist/viewer/viewer.js b/dist/viewer/viewer.js
+index 173dc9af2ca624d42cfd9b96fff76e49ee0a2ad2..4c7b4eed38c4f7c3961d636093b45e530fb911a4 100644
+--- a/dist/viewer/viewer.js
++++ b/dist/viewer/viewer.js
+@@ -68,7 +68,8 @@ export class MTextInputBox {
+      * "Justify" / attachment controls.
+      */
+     editorAttachmentPoint = MTextAttachmentPoint.TopLeft;
+-    static DEFAULT_LINE_SPACE_FACTOR = 0.3;
++    // CAD renderer uses a baseline-spacing multiplier, not an extra-gap ratio.
++    static DEFAULT_LINE_SPACE_FACTOR = 1;
+     cursorIndex = 0;
+     selectionStart = 0;
+     selectionEnd = 0;
+@@ -1829,17 +1830,13 @@ export class MTextInputBox {
+         return this.editorLineSpaceFactor ?? MTextInputBox.DEFAULT_LINE_SPACE_FACTOR;
+     }
+     /**
+-     * Applies paragraph line spacing from ribbon-style multiples (`1` = default /
+-     * single, `2` = default plus one text-line height of extra gap, etc.).
+-     * Values in `(0, 1)` are still treated as raw renderer `lineSpaceFactor`
+-     * for callers that set CAD factors directly.
++     * Applies the CAD baseline-spacing multiplier directly (`1` = single,
++     * `2` = double), matching the patched renderer and DXF group 44.
+      */
+     setLineSpacingFactor(factor) {
+         if (!Number.isFinite(factor) || factor <= 0)
+             return;
+-        const defaultF = MTextInputBox.DEFAULT_LINE_SPACE_FACTOR;
+-        const rendererFactor = factor >= 1 ? Math.max(0.01, defaultF + (factor - 1) / LINE_SPACING_SCALE_FACTOR) : factor;
+-        this.editorLineSpaceFactor = rendererFactor;
++        this.editorLineSpaceFactor = factor;
+         this.relayout();
+         this.emit('change');
+     }

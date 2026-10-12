@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-12",
+  "core": {
+    "suites": 5,
+    "passed": 72
+  },
+  "http": {
+    "tests": 7,
+    "passed": 7
+  },
+  "browser": {
+    "status": "PASS",
+    "checks": [
+      "open synthetic DXF",
+      "text update/create/delete",
+      "group selection and independent group copy",
+      "shared block create/insert/update",
+      "incremental DXF save and reopen",
+      "rendered scene PDF export",
+      "read-only mutation rejected",
+      "browser method errors",
+      "actual ODA DXF → DWG → DXF and browser reopen",
+      "same-origin iframe ready/request/response and typed file payload"
+    ],
+    "pageErrors": []
+  },
+  "environment": {
+    "os": "Windows",
+    "node": "24.14.1",
+    "pnpm": "10.33.4",
+    "browser": "Edge",
+    "oda": "26.4.0"
+  },
+  "sourceScope": "Independent copy, synthetic samples only",
+  "build": "pnpm build PASS"
+}

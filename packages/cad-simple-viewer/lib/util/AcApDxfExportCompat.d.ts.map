@@ -1,0 +1,1 @@
+{"version":3,"file":"AcApDxfExportCompat.d.ts","sourceRoot":"","sources":["../../src/util/AcApDxfExportCompat.ts"],"names":[],"mappings":"AAAA,eAAO,MAAM,6BAA6B,WAAW,CAAA;AAcrD,wBAAgB,8BAA8B,CAC5C,UAAU,EAAE,MAAM,GAAG,UAAU,EAC/B,OAAO,GAAE;IAAE,kBAAkB,CAAC,EAAE,OAAO,CAAA;CAAiC,GACvE,MAAM,GAAG,UAAU,CAgErB"}

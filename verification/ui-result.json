@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "checks": [
+    "open synthetic DXF",
+    "text update/create/delete",
+    "group selection and independent group copy",
+    "shared block create/insert/update",
+    "incremental DXF save and reopen",
+    "rendered scene PDF export",
+    "read-only mutation rejected",
+    "browser method errors",
+    "actual ODA DXF → DWG → DXF and browser reopen",
+    "same-origin iframe ready/request/response and typed file payload"
+  ],
+  "pageErrors": []
+}

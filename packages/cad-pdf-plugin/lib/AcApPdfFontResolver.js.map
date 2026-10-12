@@ -1,0 +1,1 @@
+{"version":3,"file":"AcApPdfFontResolver.js","sourceRoot":"","sources":["../src/AcApPdfFontResolver.ts"],"names":[],"mappings":"AAAA,IAAM,gBAAgB,GAAG,oCAAoC,CAAA;AAE7D,0EAA0E;AAC1E,MAAM,UAAU,yBAAyB,CACvC,gBAAwB,EACxB,kBAA0B,EAC1B,cAAuB;IAEvB,OAAO,cAAc,IAAI,gBAAgB,CAAC,IAAI,CAAC,gBAAgB,CAAC;QAC9D,CAAC,CAAC,cAAc;QAChB,CAAC,CAAC,kBAAkB,CAAA;AACxB,CAAC"}

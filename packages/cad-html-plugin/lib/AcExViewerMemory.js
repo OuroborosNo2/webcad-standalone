@@ -1,0 +1,168 @@
+var __values = (this && this.__values) || function(o) {
+    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+    if (m) return m.call(o);
+    if (o && typeof o.length === "number") return {
+        next: function () {
+            if (o && i >= o.length) o = void 0;
+            return { value: o && o[i++], done: !o };
+        }
+    };
+    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+};
+import * as THREE from 'three';
+/**
+ * Clears tessellated batch typed arrays on every snapshot layout.
+ *
+ * Call only after the THREE scene has uploaded geometry to the GPU and any
+ * OSNAP index has been built from analytic primitives or tessellated segments.
+ */
+export function releaseSnapshotBatchBuffers(snapshot) {
+    var e_1, _a;
+    try {
+        for (var _b = __values(snapshot.layouts), _c = _b.next(); !_c.done; _c = _b.next()) {
+            var layout = _c.value;
+            clearLayoutBatchBuffers(layout);
+        }
+    }
+    catch (e_1_1) { e_1 = { error: e_1_1 }; }
+    finally {
+        try {
+            if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+        }
+        finally { if (e_1) throw e_1.error; }
+    }
+}
+/**
+ * Drops {@link AcExLayoutSnapshot.osnap} from every layout after
+ * {@link AcExOsnapIndex.rebuild}.
+ *
+ * Call only after the index has copied or retained the catalog's
+ * `primitives` array (the runtime keeps that reference internally).
+ * Inactive layout catalogs become fully reclaimable; the active layout
+ * catalog wrapper is removed from the snapshot while primitive data
+ * remains alive for nearest / intersection snap queries.
+ */
+export function releaseSnapshotOsnapCatalogs(snapshot) {
+    var e_2, _a;
+    try {
+        for (var _b = __values(snapshot.layouts), _c = _b.next(); !_c.done; _c = _b.next()) {
+            var layout = _c.value;
+            layout.osnap = undefined;
+        }
+    }
+    catch (e_2_1) { e_2 = { error: e_2_1 }; }
+    finally {
+        try {
+            if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+        }
+        finally { if (e_2) throw e_2.error; }
+    }
+}
+/**
+ * Removes the embedded snapshot script from the DOM after decode.
+ *
+ * The compressed/base64 payload is often the largest resident string in memory.
+ */
+export function removeSnapshotElement(element) {
+    element.textContent = '';
+    element.remove();
+}
+/**
+ * Drops CPU-side typed arrays for static CAD geometry after the first GPU upload.
+ *
+ * Only traverses layer groups (not measurement overlays). WebGL buffer objects
+ * retain the uploaded data; static display geometry never updates CPU buffers again.
+ */
+export function releaseLayerGroupsGeometryCpuArrays(layerGroups) {
+    var e_3, _a;
+    try {
+        for (var _b = __values(layerGroups.values()), _c = _b.next(); !_c.done; _c = _b.next()) {
+            var group = _c.value;
+            group.traverse(function (object) {
+                if (object instanceof THREE.Mesh ||
+                    object instanceof THREE.LineSegments ||
+                    object instanceof THREE.Line ||
+                    object instanceof THREE.Points) {
+                    releaseBufferGeometryCpuArrays(object.geometry);
+                }
+            });
+        }
+    }
+    catch (e_3_1) { e_3 = { error: e_3_1 }; }
+    finally {
+        try {
+            if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+        }
+        finally { if (e_3) throw e_3.error; }
+    }
+}
+function clearLayoutBatchBuffers(layout) {
+    var e_4, _a, e_5, _b;
+    try {
+        for (var _c = __values(layout.lineBatches), _d = _c.next(); !_d.done; _d = _c.next()) {
+            var batch = _d.value;
+            batch.positions = new Float32Array(0);
+            if (batch.indices)
+                batch.indices = new Uint32Array(0);
+            if (batch.lineDistances)
+                batch.lineDistances = new Float32Array(0);
+        }
+    }
+    catch (e_4_1) { e_4 = { error: e_4_1 }; }
+    finally {
+        try {
+            if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
+        }
+        finally { if (e_4) throw e_4.error; }
+    }
+    layout.lineBatches.length = 0;
+    try {
+        for (var _e = __values(layout.meshBatches), _f = _e.next(); !_f.done; _f = _e.next()) {
+            var batch = _f.value;
+            batch.positions = new Float32Array(0);
+            if (batch.indices)
+                batch.indices = new Uint32Array(0);
+            if (batch.gradientPositions)
+                batch.gradientPositions = new Float32Array(0);
+        }
+    }
+    catch (e_5_1) { e_5 = { error: e_5_1 }; }
+    finally {
+        try {
+            if (_f && !_f.done && (_b = _e.return)) _b.call(_e);
+        }
+        finally { if (e_5) throw e_5.error; }
+    }
+    layout.meshBatches.length = 0;
+}
+function releaseBufferGeometryCpuArrays(geometry) {
+    var releasedInterleaved = new Set();
+    for (var key in geometry.attributes) {
+        releaseAttributeCpuArray(geometry.attributes[key], releasedInterleaved);
+    }
+    var index = geometry.getIndex();
+    if (index) {
+        releaseAttributeCpuArray(index, releasedInterleaved);
+    }
+}
+function releaseAttributeCpuArray(attr, releasedInterleaved) {
+    var candidate = attr;
+    if (candidate.isInterleavedBufferAttribute === true) {
+        var data = candidate.data;
+        if (data && !releasedInterleaved.has(data)) {
+            releasedInterleaved.add(data);
+            data.array = new Float32Array(0);
+            data.needsUpdate = false;
+        }
+        candidate.needsUpdate = false;
+        return;
+    }
+    if (candidate.isBufferAttribute !== true) {
+        return;
+    }
+    var bufferAttr = candidate;
+    bufferAttr.array = new Float32Array(0);
+    bufferAttr.clearUpdateRanges();
+    bufferAttr.needsUpdate = false;
+}
+//# sourceMappingURL=AcExViewerMemory.js.map
