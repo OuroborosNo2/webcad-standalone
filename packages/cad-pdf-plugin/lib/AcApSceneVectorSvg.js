@@ -40,13 +40,27 @@ var n = function (value) {
         throw new Error('Non-finite vector PDF coordinate');
     return Number(value.toFixed(6));
 };
+/** 强制单色：近白保留（白底不涂黑），其余笔色改黑（对齐 Plot monochrome.ctb）。 */
+export function forceMonochromeRgb(value) {
+    var r = (value >> 16) & 0xff;
+    var g = (value >> 8) & 0xff;
+    var b = value & 0xff;
+    if (r >= 240 && g >= 240 && b >= 240)
+        return 0xffffff;
+    return 0x000000;
+}
 /** Pure vector output from the same glyph geometry that was rendered on screen.
  * Text is deliberately outlined: no embedded-font relayout, whitespace loss,
  * or fallback-font substitution can move it during PDF conversion.
  */
-export function sceneBatchesToSvg(lines, meshes) {
+export function sceneBatchesToSvg(lines, meshes, options) {
     var e_1, _a, e_2, _b;
-    var _c, _d, _e, _f, _g;
+    var _c, _d, _e, _f, _g, _h;
+    if (options === void 0) { options = {}; }
+    var paint = function (value) {
+        return options.monochrome ? forceMonochromeRgb(value) : value;
+    };
+    var strokeWidth = (_c = options.strokeWidth) !== null && _c !== void 0 ? _c : (options.monochrome ? 0.2 : 0.12);
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     var point = function (batch, index) {
         var x = n(batch.positions[index * 3] + batch.offset[0]);
@@ -59,22 +73,22 @@ export function sceneBatchesToSvg(lines, meshes) {
     };
     var parts = [];
     var _loop_1 = function (batch) {
-        var e_3, _h, e_4, _j;
+        var e_3, _j, e_4, _k;
         if (batch.gradientFill)
             throw new Error('Gradient fill is not supported by scene vector PDF');
-        var ids = (_c = batch.indices) !== null && _c !== void 0 ? _c : Array.from({ length: batch.positions.length / 3 }, function (_, i) { return i; });
+        var ids = (_d = batch.indices) !== null && _d !== void 0 ? _d : Array.from({ length: batch.positions.length / 3 }, function (_, i) { return i; });
         if (batch.points) {
             try {
                 for (var ids_1 = (e_3 = void 0, __values(ids)), ids_1_1 = ids_1.next(); !ids_1_1.done; ids_1_1 = ids_1.next()) {
                     var i = ids_1_1.value;
-                    var _k = __read(point(batch, i), 2), x = _k[0], y = _k[1];
-                    parts.push("<circle cx=\"".concat(x, "\" cy=\"").concat(y, "\" r=\"0.08\" fill=\"").concat(color(batch.color), "\"/>"));
+                    var _l = __read(point(batch, i), 2), x = _l[0], y = _l[1];
+                    parts.push("<circle cx=\"".concat(x, "\" cy=\"").concat(y, "\" r=\"0.08\" fill=\"").concat(color(paint(batch.color)), "\"/>"));
                 }
             }
             catch (e_3_1) { e_3 = { error: e_3_1 }; }
             finally {
                 try {
-                    if (ids_1_1 && !ids_1_1.done && (_h = ids_1.return)) _h.call(ids_1);
+                    if (ids_1_1 && !ids_1_1.done && (_j = ids_1.return)) _j.call(ids_1);
                 }
                 finally { if (e_3) throw e_3.error; }
             }
@@ -92,7 +106,7 @@ export function sceneBatchesToSvg(lines, meshes) {
             var points = Array.from(ids, function (i) { return point(batch, i); });
             var rotation = batch.hatchPattern.patternAngle;
             var _loop_3 = function (line) {
-                var e_5, _o;
+                var e_5, _p;
                 var angle = line.angle + rotation;
                 var dx = Math.cos(angle), dy = Math.sin(angle);
                 var bx = line.base[0] * Math.cos(rotation) -
@@ -136,8 +150,8 @@ export function sceneBatchesToSvg(lines, meshes) {
                     for (var j = start; j <= end; j++) {
                         var x = shift + j * line.patternLength;
                         try {
-                            for (var _p = (e_5 = void 0, __values(line.dashLengths)), _q = _p.next(); !_q.done; _q = _p.next()) {
-                                var dash = _q.value;
+                            for (var _q = (e_5 = void 0, __values(line.dashLengths)), _r = _q.next(); !_r.done; _r = _q.next()) {
+                                var dash = _r.value;
                                 if (dash >= 0) {
                                     var a = Math.max(xmin, x), b = Math.min(xmax, x + Math.max(dash, 0.08));
                                     if (b > a)
@@ -149,7 +163,7 @@ export function sceneBatchesToSvg(lines, meshes) {
                         catch (e_5_1) { e_5 = { error: e_5_1 }; }
                         finally {
                             try {
-                                if (_q && !_q.done && (_o = _p.return)) _o.call(_p);
+                                if (_r && !_r.done && (_p = _q.return)) _p.call(_q);
                             }
                             finally { if (e_5) throw e_5.error; }
                         }
@@ -157,22 +171,22 @@ export function sceneBatchesToSvg(lines, meshes) {
                 }
             };
             try {
-                for (var _l = (e_4 = void 0, __values(batch.hatchPattern.patternLines)), _m = _l.next(); !_m.done; _m = _l.next()) {
-                    var line = _m.value;
+                for (var _m = (e_4 = void 0, __values(batch.hatchPattern.patternLines)), _o = _m.next(); !_o.done; _o = _m.next()) {
+                    var line = _o.value;
                     _loop_3(line);
                 }
             }
             catch (e_4_1) { e_4 = { error: e_4_1 }; }
             finally {
                 try {
-                    if (_m && !_m.done && (_j = _l.return)) _j.call(_l);
+                    if (_o && !_o.done && (_k = _m.return)) _k.call(_m);
                 }
                 finally { if (e_4) throw e_4.error; }
             }
-            parts.push("<defs><clipPath id=\"".concat(id, "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"").concat(d, "\"/></clipPath></defs><g clip-path=\"url(#").concat(id, ")\"><path fill=\"none\" stroke=\"").concat(color(batch.color), "\" stroke-width=\"0.12\" vector-effect=\"non-scaling-stroke\" d=\"").concat(strokes.join(''), "\"/></g>"));
+            parts.push("<defs><clipPath id=\"".concat(id, "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"").concat(d, "\"/></clipPath></defs><g clip-path=\"url(#").concat(id, ")\"><path fill=\"none\" stroke=\"").concat(color(paint(batch.color)), "\" stroke-width=\"").concat(strokeWidth, "\" vector-effect=\"non-scaling-stroke\" d=\"").concat(strokes.join(''), "\"/></g>"));
         }
         else if (d)
-            parts.push("<path fill=\"".concat(color(batch.color), "\" d=\"").concat(d, "\"/>"));
+            parts.push("<path fill=\"".concat(color(paint(batch.color)), "\" d=\"").concat(d, "\"/>"));
     };
     try {
         for (var meshes_1 = __values(meshes), meshes_1_1 = meshes_1.next(); !meshes_1_1.done; meshes_1_1 = meshes_1.next()) {
@@ -188,11 +202,11 @@ export function sceneBatchesToSvg(lines, meshes) {
         finally { if (e_1) throw e_1.error; }
     }
     var _loop_2 = function (batch) {
-        var ids = (_d = batch.indices) !== null && _d !== void 0 ? _d : Array.from({ length: batch.positions.length / 3 }, function (_, i) { return i; });
+        var ids = (_e = batch.indices) !== null && _e !== void 0 ? _e : Array.from({ length: batch.positions.length / 3 }, function (_, i) { return i; });
         var d = '';
         var _loop_4 = function (i) {
             var a = point(batch, ids[i]), b = point(batch, ids[i + 1]);
-            var pattern = (_e = batch.linePattern) === null || _e === void 0 ? void 0 : _e.pattern.map(function (v) { return v * batch.linePattern.viewportScale; });
+            var pattern = (_f = batch.linePattern) === null || _f === void 0 ? void 0 : _f.pattern.map(function (v) { return v * batch.linePattern.viewportScale; });
             if (!(pattern === null || pattern === void 0 ? void 0 : pattern.length) || !pattern.some(function (v) { return v < 0; })) {
                 d += "M".concat(a.join(' '), "L").concat(b.join(' '));
                 return "continue";
@@ -201,7 +215,7 @@ export function sceneBatchesToSvg(lines, meshes) {
             var period = pattern.reduce(function (sum, v) { return sum + Math.abs(v); }, 0);
             if (period <= 0 || length_1 <= 0)
                 return "continue";
-            var phase = ((_g = (_f = batch.lineDistances) === null || _f === void 0 ? void 0 : _f[ids[i]]) !== null && _g !== void 0 ? _g : 0) % period;
+            var phase = ((_h = (_g = batch.lineDistances) === null || _g === void 0 ? void 0 : _g[ids[i]]) !== null && _h !== void 0 ? _h : 0) % period;
             var k = 0;
             while (k < pattern.length - 1 && phase >= Math.abs(pattern[k]))
                 phase -= Math.abs(pattern[k++]);
@@ -225,7 +239,7 @@ export function sceneBatchesToSvg(lines, meshes) {
             _loop_4(i);
         }
         if (d)
-            parts.push("<path fill=\"none\" stroke=\"".concat(color(batch.color), "\" stroke-width=\"0.12\" vector-effect=\"non-scaling-stroke\" d=\"").concat(d, "\"/>"));
+            parts.push("<path fill=\"none\" stroke=\"".concat(color(paint(batch.color)), "\" stroke-width=\"").concat(strokeWidth, "\" vector-effect=\"non-scaling-stroke\" d=\"").concat(d, "\"/>"));
     };
     try {
         for (var lines_1 = __values(lines), lines_1_1 = lines_1.next(); !lines_1_1.done; lines_1_1 = lines_1.next()) {

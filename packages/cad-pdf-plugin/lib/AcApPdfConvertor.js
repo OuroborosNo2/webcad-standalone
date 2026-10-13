@@ -145,7 +145,9 @@ var AcApPdfConvertor = /** @class */ (function () {
                             }
                             finally { if (e_1) throw e_1.error; }
                         }
-                        return [2 /*return*/, sceneBatchesToSvg(lines, meshes)];
+                        return [2 /*return*/, sceneBatchesToSvg(lines, meshes, {
+                                monochrome: !!options.monochrome
+                            })];
                     case 2:
                         AcSvgRenderer.prepareExport();
                         entities = context.doc.database.tables.blockTable.modelSpace.newIterator();

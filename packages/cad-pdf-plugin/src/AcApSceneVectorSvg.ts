@@ -7,14 +7,34 @@ const n = (value: number) => {
   return Number(value.toFixed(6))
 }
 
+/** 强制单色：近白保留（白底不涂黑），其余笔色改黑（对齐 Plot monochrome.ctb）。 */
+export function forceMonochromeRgb(value: number): number {
+  const r = (value >> 16) & 0xff
+  const g = (value >> 8) & 0xff
+  const b = value & 0xff
+  if (r >= 240 && g >= 240 && b >= 240) return 0xffffff
+  return 0x000000
+}
+
+export interface SceneBatchesToSvgOptions {
+  /** 场景 PDF 强制黑笔（白底可读）；默认 false 保持层色。 */
+  monochrome?: boolean
+  /** 矢量描边宽度（场景单位）；单色默认略加粗便于对照。 */
+  strokeWidth?: number
+}
+
 /** Pure vector output from the same glyph geometry that was rendered on screen.
  * Text is deliberately outlined: no embedded-font relayout, whitespace loss,
  * or fallback-font substitution can move it during PDF conversion.
  */
 export function sceneBatchesToSvg(
   lines: AcExLineBatch[],
-  meshes: AcExMeshBatch[]
+  meshes: AcExMeshBatch[],
+  options: SceneBatchesToSvgOptions = {}
 ): string {
+  const paint = (value: number) =>
+    options.monochrome ? forceMonochromeRgb(value) : value
+  const strokeWidth = options.strokeWidth ?? (options.monochrome ? 0.2 : 0.12)
   let minX = Infinity,
     minY = Infinity,
     maxX = -Infinity,
@@ -39,7 +59,7 @@ export function sceneBatchesToSvg(
       for (const i of ids) {
         const [x, y] = point(batch, i)
         parts.push(
-          `<circle cx="${x}" cy="${y}" r="0.08" fill="${color(batch.color)}"/>`
+          `<circle cx="${x}" cy="${y}" r="0.08" fill="${color(paint(batch.color))}"/>`
         )
       }
       continue
@@ -110,9 +130,10 @@ export function sceneBatchesToSvg(
         }
       }
       parts.push(
-        `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})"><path fill="none" stroke="${color(batch.color)}" stroke-width="0.12" vector-effect="non-scaling-stroke" d="${strokes.join('')}"/></g>`
+        `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})"><path fill="none" stroke="${color(paint(batch.color))}" stroke-width="${strokeWidth}" vector-effect="non-scaling-stroke" d="${strokes.join('')}"/></g>`
       )
-    } else if (d) parts.push(`<path fill="${color(batch.color)}" d="${d}"/>`)
+    } else if (d)
+      parts.push(`<path fill="${color(paint(batch.color))}" d="${d}"/>`)
   }
   for (const batch of lines) {
     const ids =
@@ -153,7 +174,7 @@ export function sceneBatchesToSvg(
     }
     if (d)
       parts.push(
-        `<path fill="none" stroke="${color(batch.color)}" stroke-width="0.12" vector-effect="non-scaling-stroke" d="${d}"/>`
+        `<path fill="none" stroke="${color(paint(batch.color))}" stroke-width="${strokeWidth}" vector-effect="non-scaling-stroke" d="${d}"/>`
       )
   }
   if (!parts.length)

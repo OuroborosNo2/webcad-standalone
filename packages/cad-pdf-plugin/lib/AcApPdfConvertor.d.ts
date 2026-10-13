@@ -9,6 +9,8 @@ export interface AcApPdfExportOptions {
     backgroundColor?: number;
     showLineWeight?: boolean;
     hairlineWidthMm?: number;
+    /** 强制黑笔白底（近白保留）；对齐 AutoCAD monochrome.ctb 出图可读性。 */
+    monochrome?: boolean;
     fontUrl?: string;
     fontFamily?: string;
     /** Song-style TTF used by source text styles such as SimSun/STSong. */

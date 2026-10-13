@@ -25,6 +25,16 @@ test('preserves world offsets, CAD Y orientation, color and outline-only text', 
   expect(svg).not.toMatch(/<(text|image)\b/)
 })
 
+test('monochrome forces coloured strokes to black and keeps near-white', () => {
+  const svg = sceneBatchesToSvg([line()], [mesh({ color: 0xffffff })], {
+    monochrome: true
+  })
+  expect(svg).toContain('stroke="#000000"')
+  expect(svg).not.toContain('stroke="#ff0000"')
+  expect(svg).toContain('fill="#ffffff"')
+  expect(svg).toContain('stroke-width="0.2"')
+})
+
 test('keeps centerline gaps instead of converting them to continuous lines', () => {
   const svg = sceneBatchesToSvg(
     [

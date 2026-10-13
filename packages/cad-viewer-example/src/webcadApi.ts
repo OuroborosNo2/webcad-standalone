@@ -87,10 +87,18 @@ export function installWebCadApi(onState: (name: string, readOnly: boolean) => v
         await exportBytes()
         const { AcApPdfConvertor } = await import('@mlightcad/cad-pdf-plugin')
         const previousBackground = manager.curView.backgroundColor
+        // monochrome 默认开：白底层色直出时黄尺寸不可读；显式 monochrome:false 保留彩色
+        const monochrome = p.monochrome !== false
         try {
           manager.curView.backgroundColor = 0xffffff
           await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-          await new AcApPdfConvertor().convert(manager.context, { renderedScene: true, pageWidthMm: 297, pageHeightMm: 210, backgroundColor: 0xffffff })
+          await new AcApPdfConvertor().convert(manager.context, {
+            renderedScene: true,
+            pageWidthMm: 297,
+            pageHeightMm: 210,
+            backgroundColor: 0xffffff,
+            monochrome,
+          })
         } finally { manager.curView.backgroundColor = previousBackground }
       } else {
         let bytes = await exportBytes()
