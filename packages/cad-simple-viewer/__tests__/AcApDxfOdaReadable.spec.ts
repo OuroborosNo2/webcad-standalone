@@ -2,7 +2,7 @@
   ACAP_AUTOCAD_2010_DXF_VERSION,
   acapDxfOutForAutoCad2010,
   acapNormalizeDxfForAutoCad2010
-} from '../../src/util/AcApDxfExportCompat'
+} from '../src/util/AcApDxfExportCompat'
 
 describe('dxfOut ODA-readable normalize (Track A)', () => {
   it('strips unstable header vars and raises HANDSEED above entity handles', () => {
