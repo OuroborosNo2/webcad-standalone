@@ -30,6 +30,11 @@ export declare class AcApPdfConvertor {
     convert(context: AcApContext, options?: AcApPdfExportOptions): Promise<void>;
     buildSvg(context: AcApContext, options?: AcApPdfExportOptions): Promise<string>;
     private configureRenderer;
+    /**
+     * 场景 PDF 需要 LineMaterial.linewidth 才能分层级；尽量打开 LWDISPLAY。
+     * 保护性：任何失败只 console.warn，不抛崩导出。
+     */
+    private tryEnableSceneLineWeight;
     private downloadAsPdf;
     private registerEmbeddedFont;
     private resolveEmbeddedTextFont;

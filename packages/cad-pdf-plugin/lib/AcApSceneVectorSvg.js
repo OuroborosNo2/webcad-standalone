@@ -49,6 +49,16 @@ export function forceMonochromeRgb(value) {
         return 0xffffff;
     return 0x000000;
 }
+/**
+ * LineMaterial.linewidth（像素）← CAD 线宽(0.01mm) / 40。
+ * 反推到图纸单位（按 mm 模型）：stroke ≈ linewidth * 0.4。
+ */
+export function sceneStrokeWidthFromLineWidth(lineWidth, hairline) {
+    if (lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)) {
+        return hairline;
+    }
+    return Math.max(hairline, Number((lineWidth * 0.4).toFixed(4)));
+}
 /** Pure vector output from the same glyph geometry that was rendered on screen.
  * Text is deliberately outlined: no embedded-font relayout, whitespace loss,
  * or fallback-font substitution can move it during PDF conversion.
@@ -60,7 +70,19 @@ export function sceneBatchesToSvg(lines, meshes, options) {
     var paint = function (value) {
         return options.monochrome ? forceMonochromeRgb(value) : value;
     };
-    var strokeWidth = (_c = options.strokeWidth) !== null && _c !== void 0 ? _c : (options.monochrome ? 0.2 : 0.12);
+    var hairline = (_c = options.strokeWidth) !== null && _c !== void 0 ? _c : (options.monochrome ? 0.2 : 0.12);
+    var showLineWeight = !!options.showLineWeight;
+    var strokeFor = function (lineWidth) {
+        return showLineWeight
+            ? sceneStrokeWidthFromLineWidth(lineWidth, hairline)
+            : hairline;
+    };
+    // 真线宽用可缩放描边（随 viewBox→纸面）；等宽发丝保留非缩放像素感。
+    var strokeAttrs = function (width) {
+        return showLineWeight
+            ? "stroke-width=\"".concat(width, "\"")
+            : "stroke-width=\"".concat(width, "\" vector-effect=\"non-scaling-stroke\"");
+    };
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     var point = function (batch, index) {
         var x = n(batch.positions[index * 3] + batch.offset[0]);
@@ -183,7 +205,11 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                 }
                 finally { if (e_4) throw e_4.error; }
             }
-            parts.push("<defs><clipPath id=\"".concat(id, "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"").concat(d, "\"/></clipPath></defs><g clip-path=\"url(#").concat(id, ")\"><path fill=\"none\" stroke=\"").concat(color(paint(batch.color)), "\" stroke-width=\"").concat(strokeWidth, "\" vector-effect=\"non-scaling-stroke\" d=\"").concat(strokes.join(''), "\"/></g>"));
+            // HATCH 无 lineWidth；用发丝略加粗一点以免剖面过淡（仍无 CTB）。
+            var hatchWidth = showLineWeight
+                ? Math.max(hairline, hairline * 1.25)
+                : hairline;
+            parts.push("<defs><clipPath id=\"".concat(id, "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"").concat(d, "\"/></clipPath></defs><g clip-path=\"url(#").concat(id, ")\"><path fill=\"none\" stroke=\"").concat(color(paint(batch.color)), "\" ").concat(strokeAttrs(hatchWidth), " d=\"").concat(strokes.join(''), "\"/></g>"));
         }
         else if (d)
             parts.push("<path fill=\"".concat(color(paint(batch.color)), "\" d=\"").concat(d, "\"/>"));
@@ -238,8 +264,10 @@ export function sceneBatchesToSvg(lines, meshes, options) {
         for (var i = 0; i + 1 < ids.length; i += 2) {
             _loop_4(i);
         }
-        if (d)
-            parts.push("<path fill=\"none\" stroke=\"".concat(color(paint(batch.color)), "\" stroke-width=\"").concat(strokeWidth, "\" vector-effect=\"non-scaling-stroke\" d=\"").concat(d, "\"/>"));
+        if (d) {
+            var width = strokeFor(batch.lineWidth);
+            parts.push("<path fill=\"none\" stroke=\"".concat(color(paint(batch.color)), "\" ").concat(strokeAttrs(width), " d=\"").concat(d, "\"/>"));
+        }
     };
     try {
         for (var lines_1 = __values(lines), lines_1_1 = lines_1.next(); !lines_1_1.done; lines_1_1 = lines_1.next()) {

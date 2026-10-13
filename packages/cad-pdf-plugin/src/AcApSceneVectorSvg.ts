@@ -16,10 +16,29 @@ export function forceMonochromeRgb(value: number): number {
   return 0x000000
 }
 
+/**
+ * LineMaterial.linewidth（像素）← CAD 线宽(0.01mm) / 40。
+ * 反推到图纸单位（按 mm 模型）：stroke ≈ linewidth * 0.4。
+ */
+export function sceneStrokeWidthFromLineWidth(
+  lineWidth: number | undefined,
+  hairline: number
+): number {
+  if (lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)) {
+    return hairline
+  }
+  return Math.max(hairline, Number((lineWidth * 0.4).toFixed(4)))
+}
+
 export interface SceneBatchesToSvgOptions {
   /** 场景 PDF 强制黑笔（白底可读）；默认 false 保持层色。 */
   monochrome?: boolean
-  /** 矢量描边宽度（场景单位）；单色默认略加粗便于对照。 */
+  /**
+   * 按 batch.lineWidth 区分描边粗细（对齐 LWDISPLAY / Plot 线宽层级）。
+   * 默认 false：全体同一 hairline（历史等宽行为）。
+   */
+  showLineWeight?: boolean
+  /** 无 lineWidth 时的发丝宽度（场景单位）；单色默认略加粗便于对照。 */
   strokeWidth?: number
 }
 
@@ -34,7 +53,17 @@ export function sceneBatchesToSvg(
 ): string {
   const paint = (value: number) =>
     options.monochrome ? forceMonochromeRgb(value) : value
-  const strokeWidth = options.strokeWidth ?? (options.monochrome ? 0.2 : 0.12)
+  const hairline = options.strokeWidth ?? (options.monochrome ? 0.2 : 0.12)
+  const showLineWeight = !!options.showLineWeight
+  const strokeFor = (lineWidth?: number) =>
+    showLineWeight
+      ? sceneStrokeWidthFromLineWidth(lineWidth, hairline)
+      : hairline
+  // 真线宽用可缩放描边（随 viewBox→纸面）；等宽发丝保留非缩放像素感。
+  const strokeAttrs = (width: number) =>
+    showLineWeight
+      ? `stroke-width="${width}"`
+      : `stroke-width="${width}" vector-effect="non-scaling-stroke"`
   let minX = Infinity,
     minY = Infinity,
     maxX = -Infinity,
@@ -129,8 +158,12 @@ export function sceneBatchesToSvg(
           }
         }
       }
+      // HATCH 无 lineWidth；用发丝略加粗一点以免剖面过淡（仍无 CTB）。
+      const hatchWidth = showLineWeight
+        ? Math.max(hairline, hairline * 1.25)
+        : hairline
       parts.push(
-        `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})"><path fill="none" stroke="${color(paint(batch.color))}" stroke-width="${strokeWidth}" vector-effect="non-scaling-stroke" d="${strokes.join('')}"/></g>`
+        `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})"><path fill="none" stroke="${color(paint(batch.color))}" ${strokeAttrs(hatchWidth)} d="${strokes.join('')}"/></g>`
       )
     } else if (d)
       parts.push(`<path fill="${color(paint(batch.color))}" d="${d}"/>`)
@@ -172,10 +205,12 @@ export function sceneBatchesToSvg(
       }
       if (guard >= 100000) throw new Error('Excessive line pattern complexity')
     }
-    if (d)
+    if (d) {
+      const width = strokeFor(batch.lineWidth)
       parts.push(
-        `<path fill="none" stroke="${color(paint(batch.color))}" stroke-width="${strokeWidth}" vector-effect="non-scaling-stroke" d="${d}"/>`
+        `<path fill="none" stroke="${color(paint(batch.color))}" ${strokeAttrs(width)} d="${d}"/>`
       )
+    }
   }
   if (!parts.length)
     throw new Error('Empty rendered scene cannot be exported as PDF')
