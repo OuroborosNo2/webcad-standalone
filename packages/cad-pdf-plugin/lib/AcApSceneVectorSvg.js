@@ -206,9 +206,9 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                 }
                 finally { if (e_4) throw e_4.error; }
             }
-            // HATCH ??lineWidth??????????????????CTB???
+            // HATCH has no per-batch lineWidth; thicken vs hairline so sections stay readable.
             var hatchWidth = showLineWeight
-                ? Math.max(hairline, hairline * 1.6)
+                ? Math.max(hairline, Number((hairline * 2.2).toFixed(4)))
                 : hairline;
             parts.push("<defs><clipPath id=\"".concat(id, "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"").concat(d, "\"/></clipPath></defs><g clip-path=\"url(#").concat(id, ")\"><path fill=\"none\" stroke=\"").concat(color(paint(batch.color)), "\" ").concat(strokeAttrs(hatchWidth), " d=\"").concat(strokes.join(''), "\"/></g>"));
         }
