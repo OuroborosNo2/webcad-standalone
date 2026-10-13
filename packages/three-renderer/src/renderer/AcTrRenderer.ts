@@ -5,6 +5,7 @@ import {
   AcGeEllipseArc3d,
   AcGePoint3d,
   AcGePoint3dLike,
+  AcGePolyline2d,
   AcGiFontMapping,
   AcGiImageStyle,
   AcGiMTextData,
@@ -550,6 +551,32 @@ export class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
       return this.createEntity() as AcTrPolygon
     }
     return new AcTrPolygon(area, this._subEntityTraits, this._context)
+  }
+
+  /**
+   * @inheritdoc
+   *
+   * Compat for `@mlightcad/data-model` ≥1.15 (`AcGiRenderer.offsetRing`).
+   * Builds an area with outer + inner loops so wide closed polylines still draw
+   * when linked against the OuroborosNo2/realdwg-web fork.
+   */
+  offsetRing(outer: AcGePoint3dLike[], inner: AcGePoint3dLike[]) {
+    const area = new AcGeArea2d()
+    area.add(
+      new AcGePolyline2d(
+        outer.map(p => ({ x: p.x, y: p.y })),
+        true
+      )
+    )
+    if (inner.length > 0) {
+      area.add(
+        new AcGePolyline2d(
+          inner.map(p => ({ x: p.x, y: p.y })),
+          true
+        )
+      )
+    }
+    return this.area(area)
   }
 
   /**

@@ -56,7 +56,7 @@ var __values = (this && this.__values) || function(o) {
     };
     throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
 };
-import { AcCmColor, AcCmTransparency, AcDbRenderingCache, AcGeBox2d, AcGiContext, AcGiLineWeight } from '@mlightcad/data-model';
+import { AcCmColor, AcCmTransparency, AcDbRenderingCache, AcGeArea2d, AcGeBox2d, AcGePolyline2d, AcGiContext, AcGiLineWeight } from '@mlightcad/data-model';
 import { AcSvgArea } from './AcSvgArea';
 import { AcSvgCircArc } from './AcSvgCircArc';
 import { AcTrEllipticalArc } from './AcSvgEllipticalArc';
@@ -273,6 +273,20 @@ var AcSvgRenderer = /** @class */ (function () {
      */
     AcSvgRenderer.prototype.area = function (area) {
         return this.pushEntity(new AcSvgArea(area, this._subEntityTraits, this.styleContext));
+    };
+    /**
+     * @inheritdoc
+     *
+     * Compat for `@mlightcad/data-model` ≥1.15 (`AcGiRenderer.offsetRing`).
+     * Used when this private working copy links OuroborosNo2/realdwg-web.
+     */
+    AcSvgRenderer.prototype.offsetRing = function (outer, inner) {
+        var area = new AcGeArea2d();
+        area.add(new AcGePolyline2d(outer.map(function (p) { return ({ x: p.x, y: p.y }); }), true));
+        if (inner.length > 0) {
+            area.add(new AcGePolyline2d(inner.map(function (p) { return ({ x: p.x, y: p.y }); }), true));
+        }
+        return this.area(area);
     };
     /**
      * @inheritdoc

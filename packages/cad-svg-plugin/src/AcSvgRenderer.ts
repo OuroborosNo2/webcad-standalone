@@ -8,6 +8,7 @@ import {
   AcGeEllipseArc3d,
   AcGePoint3d,
   AcGePoint3dLike,
+  AcGePolyline2d,
   AcGiContext,
   AcGiFontMapping,
   AcGiImageStyle,
@@ -247,6 +248,31 @@ export class AcSvgRenderer implements AcGiRenderer<AcSvgEntity> {
     return this.pushEntity(
       new AcSvgArea(area, this._subEntityTraits, this.styleContext)
     )
+  }
+
+  /**
+   * @inheritdoc
+   *
+   * Compat for `@mlightcad/data-model` ≥1.15 (`AcGiRenderer.offsetRing`).
+   * Used when this private working copy links OuroborosNo2/realdwg-web.
+   */
+  offsetRing(outer: AcGePoint3dLike[], inner: AcGePoint3dLike[]) {
+    const area = new AcGeArea2d()
+    area.add(
+      new AcGePolyline2d(
+        outer.map(p => ({ x: p.x, y: p.y })),
+        true
+      )
+    )
+    if (inner.length > 0) {
+      area.add(
+        new AcGePolyline2d(
+          inner.map(p => ({ x: p.x, y: p.y })),
+          true
+        )
+      )
+    }
+    return this.area(area)
   }
 
   /**

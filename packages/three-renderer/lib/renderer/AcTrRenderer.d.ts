@@ -283,6 +283,14 @@ export declare class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
     area(area: AcGeArea2d): AcTrPolygon;
     /**
      * @inheritdoc
+     *
+     * Compat for `@mlightcad/data-model` ≥1.15 (`AcGiRenderer.offsetRing`).
+     * Builds an area with outer + inner loops so wide closed polylines still draw
+     * when linked against the OuroborosNo2/realdwg-web fork.
+     */
+    offsetRing(outer: AcGePoint3dLike[], inner: AcGePoint3dLike[]): AcTrPolygon;
+    /**
+     * @inheritdoc
      */
     mtext(mtext: AcGiMTextData, style: AcGiTextStyle, delay?: boolean): AcTrMText;
     /**

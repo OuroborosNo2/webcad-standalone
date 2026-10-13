@@ -1,4 +1,4 @@
-import { AcCmEventManager } from '@mlightcad/data-model';
+import { AcCmEventManager, AcGeArea2d, AcGePolyline2d } from '@mlightcad/data-model';
 import { FontManager } from '@mlightcad/mtext-renderer';
 import * as THREE from 'three';
 import { AcTrEntity, AcTrGroup, AcTrImage, AcTrLine, AcTrLineSegments, AcTrMText, AcTrObject, AcTrPoint, AcTrPolygon, AcTrShape } from '../object';
@@ -428,6 +428,21 @@ var AcTrRenderer = /** @class */ (function () {
             return this.createEntity();
         }
         return new AcTrPolygon(area, this._subEntityTraits, this._context);
+    };
+    /**
+     * @inheritdoc
+     *
+     * Compat for `@mlightcad/data-model` ≥1.15 (`AcGiRenderer.offsetRing`).
+     * Builds an area with outer + inner loops so wide closed polylines still draw
+     * when linked against the OuroborosNo2/realdwg-web fork.
+     */
+    AcTrRenderer.prototype.offsetRing = function (outer, inner) {
+        var area = new AcGeArea2d();
+        area.add(new AcGePolyline2d(outer.map(function (p) { return ({ x: p.x, y: p.y }); }), true));
+        if (inner.length > 0) {
+            area.add(new AcGePolyline2d(inner.map(function (p) { return ({ x: p.x, y: p.y }); }), true));
+        }
+        return this.area(area);
     };
     /**
      * @inheritdoc
