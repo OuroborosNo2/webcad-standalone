@@ -3,7 +3,7 @@ import type { AcExLineBatch, AcExMeshBatch } from '@mlightcad/cad-html-plugin';
 export declare function forceMonochromeRgb(value: number): number;
 /**
  * LineMaterial.linewidth（像素）← CAD 线宽(0.01mm) / 40。
- * 反推到图纸单位（按 mm 模型）：stroke ≈ linewidth * 0.4。
+ * 精车 COM 并排显示 *0.4 仍明显偏细；提到 *1.2 作 CTB 观感近似（非精确笔号表）。
  */
 export declare function sceneStrokeWidthFromLineWidth(lineWidth: number | undefined, hairline: number): number;
 export interface SceneBatchesToSvgOptions {

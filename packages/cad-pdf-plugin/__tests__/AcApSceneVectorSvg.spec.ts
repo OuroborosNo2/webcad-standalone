@@ -49,8 +49,8 @@ test('showLineWeight maps batch.lineWidth to distinct scalable strokes', () => {
     [],
     { showLineWeight: true, monochrome: true }
   )
-  expect(svg).toContain('stroke-width="0.4"')
-  expect(svg).toContain('stroke-width="1.24"')
+  expect(svg).toContain('stroke-width="1.2"')
+  expect(svg).toContain('stroke-width="3.72"')
   expect(svg).not.toContain('vector-effect="non-scaling-stroke"')
 })
 

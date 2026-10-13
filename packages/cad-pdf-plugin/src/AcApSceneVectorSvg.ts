@@ -18,7 +18,7 @@ export function forceMonochromeRgb(value: number): number {
 
 /**
  * LineMaterial.linewidth（像素）← CAD 线宽(0.01mm) / 40。
- * 反推到图纸单位（按 mm 模型）：stroke ≈ linewidth * 0.4。
+ * 精车 COM 并排显示 *0.4 仍明显偏细；提到 *1.2 作 CTB 观感近似（非精确笔号表）。
  */
 export function sceneStrokeWidthFromLineWidth(
   lineWidth: number | undefined,
@@ -27,7 +27,7 @@ export function sceneStrokeWidthFromLineWidth(
   if (lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)) {
     return hairline
   }
-  return Math.max(hairline, Number((lineWidth * 0.4).toFixed(4)))
+  return Math.max(hairline, Number((lineWidth * 1.2).toFixed(4)))
 }
 
 export interface SceneBatchesToSvgOptions {
@@ -53,7 +53,8 @@ export function sceneBatchesToSvg(
 ): string {
   const paint = (value: number) =>
     options.monochrome ? forceMonochromeRgb(value) : value
-  const hairline = options.strokeWidth ?? (options.monochrome ? 0.2 : 0.12)
+  // 单色出卡默认发丝加粗：0.2 在精车 COM 并排仍像「发灰细线」
+  const hairline = options.strokeWidth ?? (options.monochrome ? 0.45 : 0.12)
   const showLineWeight = !!options.showLineWeight
   const strokeFor = (lineWidth?: number) =>
     showLineWeight
@@ -158,9 +159,9 @@ export function sceneBatchesToSvg(
           }
         }
       }
-      // HATCH 无 lineWidth；用发丝略加粗一点以免剖面过淡（仍无 CTB）。
+      // HATCH 无 lineWidth；单色出卡再加粗以免剖面过淡（仍无 CTB）。
       const hatchWidth = showLineWeight
-        ? Math.max(hairline, hairline * 1.25)
+        ? Math.max(hairline, hairline * 1.6)
         : hairline
       parts.push(
         `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})"><path fill="none" stroke="${color(paint(batch.color))}" ${strokeAttrs(hatchWidth)} d="${strokes.join('')}"/></g>`

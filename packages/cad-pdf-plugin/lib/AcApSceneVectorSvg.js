@@ -51,13 +51,13 @@ export function forceMonochromeRgb(value) {
 }
 /**
  * LineMaterial.linewidth（像素）← CAD 线宽(0.01mm) / 40。
- * 反推到图纸单位（按 mm 模型）：stroke ≈ linewidth * 0.4。
+ * 精车 COM 并排显示 *0.4 仍明显偏细；提到 *1.2 作 CTB 观感近似（非精确笔号表）。
  */
 export function sceneStrokeWidthFromLineWidth(lineWidth, hairline) {
     if (lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)) {
         return hairline;
     }
-    return Math.max(hairline, Number((lineWidth * 0.4).toFixed(4)));
+    return Math.max(hairline, Number((lineWidth * 1.2).toFixed(4)));
 }
 /** Pure vector output from the same glyph geometry that was rendered on screen.
  * Text is deliberately outlined: no embedded-font relayout, whitespace loss,
@@ -70,7 +70,8 @@ export function sceneBatchesToSvg(lines, meshes, options) {
     var paint = function (value) {
         return options.monochrome ? forceMonochromeRgb(value) : value;
     };
-    var hairline = (_c = options.strokeWidth) !== null && _c !== void 0 ? _c : (options.monochrome ? 0.2 : 0.12);
+    // 单色出卡默认发丝加粗：0.2 在精车 COM 并排仍像「发灰细线」
+    var hairline = (_c = options.strokeWidth) !== null && _c !== void 0 ? _c : (options.monochrome ? 0.45 : 0.12);
     var showLineWeight = !!options.showLineWeight;
     var strokeFor = function (lineWidth) {
         return showLineWeight
@@ -205,9 +206,9 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                 }
                 finally { if (e_4) throw e_4.error; }
             }
-            // HATCH 无 lineWidth；用发丝略加粗一点以免剖面过淡（仍无 CTB）。
+            // HATCH 无 lineWidth；单色出卡再加粗以免剖面过淡（仍无 CTB）。
             var hatchWidth = showLineWeight
-                ? Math.max(hairline, hairline * 1.25)
+                ? Math.max(hairline, hairline * 1.6)
                 : hairline;
             parts.push("<defs><clipPath id=\"".concat(id, "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"").concat(d, "\"/></clipPath></defs><g clip-path=\"url(#").concat(id, ")\"><path fill=\"none\" stroke=\"").concat(color(paint(batch.color)), "\" ").concat(strokeAttrs(hatchWidth), " d=\"").concat(strokes.join(''), "\"/></g>"));
         }
