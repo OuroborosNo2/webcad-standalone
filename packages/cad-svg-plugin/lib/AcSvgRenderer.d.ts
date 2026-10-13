@@ -91,6 +91,13 @@ export declare class AcSvgRenderer implements AcGiRenderer<AcSvgEntity> {
     area(area: AcGeArea2d): AcSvgEntity;
     /**
      * @inheritdoc
+     *
+     * Compat for `@mlightcad/data-model` ≥1.15 (`AcGiRenderer.offsetRing`).
+     * Used when this private working copy links OuroborosNo2/realdwg-web.
+     */
+    offsetRing(outer: AcGePoint3dLike[], inner: AcGePoint3dLike[]): AcSvgEntity;
+    /**
+     * @inheritdoc
      */
     mtext(mtext: AcGiMTextData, style: AcGiTextStyle, _delay?: boolean): AcSvgEntity;
     /**

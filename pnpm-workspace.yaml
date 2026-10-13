@@ -1,4 +1,4 @@
-packages:
+﻿packages:
   - 'packages/*'
 allowBuilds:
   '@parcel/watcher': true
@@ -8,7 +8,13 @@ allowBuilds:
   unrs-resolver: true
   vue-demi: true
 overrides:
-  '@mlightcad/data-model': '^1.12.5'
+  # Locked to public fork OuroborosNo2/realdwg-web (local clone at ../realdwg-web).
+  # See docs/DATA_MODEL_FORK.md and https://github.com/OuroborosNo2/realdwg-web/blob/main/EXTENSIONS.md
+  '@mlightcad/data-model': link:../realdwg-web/packages/data-model
+  '@mlightcad/common': link:../realdwg-web/packages/common
+  '@mlightcad/geometry-engine': link:../realdwg-web/packages/geometry-engine
+  '@mlightcad/graphic-interface': link:../realdwg-web/packages/graphic-interface
+  '@mlightcad/emf-converter': link:../realdwg-web/packages/emf-converter
   '@mlightcad/libredwg-converter': '^3.12.5'
   '@mlightcad/mtext-input-box': '^0.2.23'
   '@mlightcad/mtext-renderer': '^0.12.4'

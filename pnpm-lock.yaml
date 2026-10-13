@@ -5,7 +5,11 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@mlightcad/data-model': ^1.12.5
+  '@mlightcad/data-model': link:../realdwg-web/packages/data-model
+  '@mlightcad/common': link:../realdwg-web/packages/common
+  '@mlightcad/geometry-engine': link:../realdwg-web/packages/geometry-engine
+  '@mlightcad/graphic-interface': link:../realdwg-web/packages/graphic-interface
+  '@mlightcad/emf-converter': link:../realdwg-web/packages/emf-converter
   '@mlightcad/libredwg-converter': ^3.12.5
   '@mlightcad/mtext-input-box': ^0.2.23
   '@mlightcad/mtext-renderer': ^0.12.4
@@ -129,6 +133,9 @@ importers:
       '@ai-sdk/vue':
         specifier: ^2.0.0
         version: 2.0.208(vue@3.5.31(typescript@5.9.3))(zod@3.25.76)
+      '@mlightcad/data-model':
+        specifier: link:../../../realdwg-web/packages/data-model
+        version: link:../../../realdwg-web/packages/data-model
       ai:
         specifier: ^5.0.0
         version: 5.0.208(zod@3.25.76)
@@ -139,9 +146,6 @@ importers:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
-      '@mlightcad/data-model':
-        specifier: ^1.12.5
-        version: 1.12.5
       '@vitejs/plugin-vue':
         specifier: ^6.0.8
         version: 6.0.8(vite@6.4.3(@types/node@24.12.4)(sass@1.98.0)(yaml@2.8.3))(vue@3.5.31(typescript@5.9.3))
@@ -153,13 +157,14 @@ importers:
         version: 2.2.12(typescript@5.9.3)
 
   packages/cad-html-plugin:
+    dependencies:
+      '@mlightcad/data-model':
+        specifier: link:../../../realdwg-web/packages/data-model
+        version: link:../../../realdwg-web/packages/data-model
     devDependencies:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
-      '@mlightcad/data-model':
-        specifier: ^1.12.5
-        version: 1.12.5
       '@mlightcad/three-renderer':
         specifier: workspace:*
         version: link:../three-renderer
@@ -183,6 +188,10 @@ importers:
         version: 0.172.0
 
   packages/cad-pdf-plugin:
+    dependencies:
+      '@mlightcad/data-model':
+        specifier: link:../../../realdwg-web/packages/data-model
+        version: link:../../../realdwg-web/packages/data-model
     devDependencies:
       '@mlightcad/cad-html-plugin':
         specifier: workspace:*
@@ -193,9 +202,6 @@ importers:
       '@mlightcad/cad-svg-plugin':
         specifier: workspace:*
         version: link:../cad-svg-plugin
-      '@mlightcad/data-model':
-        specifier: ^1.12.5
-        version: 1.12.5
       jspdf:
         specifier: ^4.2.1
         version: 4.2.1
@@ -207,13 +213,14 @@ importers:
         version: 2.7.0(jspdf@4.2.1)
 
   packages/cad-simple-viewer:
-    devDependencies:
+    dependencies:
       '@mlightcad/data-model':
-        specifier: ^1.12.5
-        version: 1.12.5
+        specifier: link:../../../realdwg-web/packages/data-model
+        version: link:../../../realdwg-web/packages/data-model
+    devDependencies:
       '@mlightcad/libredwg-converter':
         specifier: ^3.12.5
-        version: 3.12.5(@mlightcad/data-model@1.12.5)
+        version: 3.12.5(@mlightcad/data-model@realdwg-web+packages+data-model)
       '@mlightcad/mtext-input-box':
         specifier: ^0.2.23
         version: 0.2.23(patch_hash=955ddf6cfd62b16d6fcada57c0859cf2021ce7f88800b26cac041791c3dec53b)(@mlightcad/mtext-renderer@0.12.4(patch_hash=34cbf6ba4c31ee8897a67a95d03229635bd515c63e550147b2085439b2547492)(three@0.172.0))(three@0.172.0)
@@ -249,13 +256,14 @@ importers:
         version: 0.172.0
 
   packages/cad-svg-plugin:
+    dependencies:
+      '@mlightcad/data-model':
+        specifier: link:../../../realdwg-web/packages/data-model
+        version: link:../../../realdwg-web/packages/data-model
     devDependencies:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
-      '@mlightcad/data-model':
-        specifier: ^1.12.5
-        version: 1.12.5
       '@mlightcad/mtext-parser':
         specifier: ^1.4.1
         version: 1.4.1
@@ -264,6 +272,10 @@ importers:
         version: 0.12.4(patch_hash=34cbf6ba4c31ee8897a67a95d03229635bd515c63e550147b2085439b2547492)(three@0.172.0)
 
   packages/cad-viewer:
+    dependencies:
+      '@mlightcad/data-model':
+        specifier: link:../../../realdwg-web/packages/data-model
+        version: link:../../../realdwg-web/packages/data-model
     devDependencies:
       '@element-plus/icons-vue':
         specifier: ^2.3.1
@@ -283,9 +295,6 @@ importers:
       '@mlightcad/cad-svg-plugin':
         specifier: workspace:*
         version: link:../cad-svg-plugin
-      '@mlightcad/data-model':
-        specifier: ^1.12.5
-        version: 1.12.5
       '@mlightcad/ribbon':
         specifier: ^0.1.11
         version: 0.1.11(@element-plus/icons-vue@2.3.2(vue@3.5.31(typescript@5.9.3)))(element-plus@2.13.6(typescript@5.9.3)(vue@3.5.31(typescript@5.9.3)))(vue@3.5.31(typescript@5.9.3))
@@ -359,8 +368,8 @@ importers:
         specifier: workspace:*
         version: link:../cad-viewer
       '@mlightcad/data-model':
-        specifier: ^1.12.5
-        version: 1.12.5
+        specifier: link:../../../realdwg-web/packages/data-model
+        version: link:../../../realdwg-web/packages/data-model
       '@mlightcad/mtext-parser':
         specifier: ^1.5.0
         version: 1.5.0
@@ -413,13 +422,13 @@ importers:
 
   packages/three-renderer:
     dependencies:
+      '@mlightcad/data-model':
+        specifier: link:../../../realdwg-web/packages/data-model
+        version: link:../../../realdwg-web/packages/data-model
       '@velipso/polybool':
         specifier: ^1.1.1
         version: 1.1.1
     devDependencies:
-      '@mlightcad/data-model':
-        specifier: ^1.12.5
-        version: 1.12.5
       '@mlightcad/mtext-renderer':
         specifier: ^0.12.4
         version: 0.12.4(patch_hash=34cbf6ba4c31ee8897a67a95d03229635bd515c63e550147b2085439b2547492)(three@0.172.0)
@@ -1651,10 +1660,6 @@ packages:
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
 
-  '@lukeed/csprng@1.1.0':
-    resolution: {integrity: sha512-Z7C/xXCiGWsg0KuKsHTKJxbWhpI3Vs5GwLfOean7MGyVFGqdRgBbAjOCh6u4bbjPc/8MJ2pZmK/0DLdCbivLDA==}
-    engines: {node: '>=8'}
-
   '@manypkg/find-root@1.1.0':
     resolution: {integrity: sha512-mki5uBvhHzO8kYYix/WRy2WX8S3B5wdVSc9D6KcU5lQNglP2yt58/VfLuAK49glRXChosY8ap2oJ1qgma3GUVA==}
 
@@ -1674,27 +1679,10 @@ packages:
   '@microsoft/tsdoc@0.16.0':
     resolution: {integrity: sha512-xgAyonlVVS+q7Vc7qLW0UrJU7rSFcETRWsqdXZtjzRU8dF+6CkozTK4V4y1LwOX7j8r/vHphjDeMeGI4tNGeGA==}
 
-  '@mlightcad/common@1.12.5':
-    resolution: {integrity: sha512-r9xrQ6SzdB4XS3LWCUT6+np55iZg9a6pU6WeQca1X5TbWFnYcHphT94oSkRG3gJhHNDVbe2XSa/4XxW0DFub6Q==}
-
-  '@mlightcad/data-model@1.12.5':
-    resolution: {integrity: sha512-7TUbhARmWqHCHa3Jndb4HnW3wT+3UfmAoDGkN2N031hwMgWZHai/QdaE5qjZ5E1ycCDtDXTByGlBB52J3QJ/jw==}
-
-  '@mlightcad/geometry-engine@3.12.5':
-    resolution: {integrity: sha512-1cQbudkSQAM/XyktC2ni6/+aWpI2DAmF/0Ug1linilEDrVSK75zhbovmNQsc7DRXjubqskUCe26GMxcm0Ly3KQ==}
-    peerDependencies:
-      '@mlightcad/common': 1.12.5
-
-  '@mlightcad/graphic-interface@3.12.5':
-    resolution: {integrity: sha512-OW2TjScZbLLRfliOZhNlsInTKuTeP/hhVJ/7pEhbqN/huWBTB6fXKwojoE4OyLZUjDnCWJq0DBH1I+CGwPaPuQ==}
-    peerDependencies:
-      '@mlightcad/common': 1.12.5
-      '@mlightcad/geometry-engine': 3.12.5
-
   '@mlightcad/libredwg-converter@3.12.5':
     resolution: {integrity: sha512-FeYJ6t8mTxK6s12lDPpcjbo/hZELAC8ZK9MC05zqINrzGOu3rGObSfZ+Kq0Sw7eK6PUZyEDN59lyQZBap6g7NQ==}
     peerDependencies:
-      '@mlightcad/data-model': ^1.12.5
+      '@mlightcad/data-model': 1.12.5
 
   '@mlightcad/libredwg-web@0.7.9':
     resolution: {integrity: sha512-tqjx0eCiR0CNI3TyO3LVYzl4ptuzSFm7asGn/C1YiJaEk7Vneto+lRrVUco85qw+PZDihaFLwWqdYIEse1swbA==}
@@ -4123,10 +4111,6 @@ packages:
     resolution: {integrity: sha512-9ie8ItPR6tjY5uYJh8K/Zrv/RMZ5VOlOWvtZdEHYSTFKZfIBPQa9tOAEeAWhd+AnIneLJ22w5fjOYtoutpWq5w==}
     engines: {node: '>=18'}
 
-  loglevel@1.9.2:
-    resolution: {integrity: sha512-HgMmCqIJSAKqo68l0rS2AanEWfkxaZ5wNiEFb5ggm08lDs9Xl2KxBlX3PTcaD2chBM1gXAYf491/M2Rv8Jwayg==}
-    engines: {node: '>= 0.6.0'}
-
   lru-cache@10.4.3:
     resolution: {integrity: sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ==}
 
@@ -5020,10 +5004,6 @@ packages:
     resolution: {integrity: sha512-v3Xu+yuwBXisp6QYTcH4UbH+xYJXqnq2m/LtQVWKWzYc1iehYnLixoQDN9FH6/j9/oybfd6W9Ghwkl8+UMKTKQ==}
     engines: {node: '>=0.8.0'}
     hasBin: true
-
-  uid@2.0.2:
-    resolution: {integrity: sha512-u3xV3X7uzvi5b1MncmZo3i2Aw222Zk1keqLA1YkHldREkAhAqi65wuPfe7lHx8H/Wzy+8CE7S7uS3jekIM5s8g==}
-    engines: {node: '>=8'}
 
   undici-types@7.16.0:
     resolution: {integrity: sha512-Zz+aZWSj8LE6zoxD+xrjh4VfkIG8Ya6LvYkZqtUQGJPZjYl53ypCaUwWqo7eI0x66KBGeRo+mlBEkMSeSZ38Nw==}
@@ -6870,8 +6850,6 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@lukeed/csprng@1.1.0': {}
-
   '@manypkg/find-root@1.1.0':
     dependencies:
       '@babel/runtime': 7.29.2
@@ -6928,29 +6906,9 @@ snapshots:
   '@microsoft/tsdoc@0.16.0':
     optional: true
 
-  '@mlightcad/common@1.12.5':
+  '@mlightcad/libredwg-converter@3.12.5(@mlightcad/data-model@realdwg-web+packages+data-model)':
     dependencies:
-      loglevel: 1.9.2
-
-  '@mlightcad/data-model@1.12.5':
-    dependencies:
-      '@mlightcad/common': 1.12.5
-      '@mlightcad/geometry-engine': 3.12.5(@mlightcad/common@1.12.5)
-      '@mlightcad/graphic-interface': 3.12.5(@mlightcad/common@1.12.5)(@mlightcad/geometry-engine@3.12.5(@mlightcad/common@1.12.5))
-      uid: 2.0.2
-
-  '@mlightcad/geometry-engine@3.12.5(@mlightcad/common@1.12.5)':
-    dependencies:
-      '@mlightcad/common': 1.12.5
-
-  '@mlightcad/graphic-interface@3.12.5(@mlightcad/common@1.12.5)(@mlightcad/geometry-engine@3.12.5(@mlightcad/common@1.12.5))':
-    dependencies:
-      '@mlightcad/common': 1.12.5
-      '@mlightcad/geometry-engine': 3.12.5(@mlightcad/common@1.12.5)
-
-  '@mlightcad/libredwg-converter@3.12.5(@mlightcad/data-model@1.12.5)':
-    dependencies:
-      '@mlightcad/data-model': 1.12.5
+      '@mlightcad/data-model': link:../realdwg-web/packages/data-model
       '@mlightcad/libredwg-web': 0.7.9
 
   '@mlightcad/libredwg-web@0.7.9': {}
@@ -9601,8 +9559,6 @@ snapshots:
       strip-ansi: 7.2.0
       wrap-ansi: 9.0.2
 
-  loglevel@1.9.2: {}
-
   lru-cache@10.4.3: {}
 
   lru-cache@11.2.7: {}
@@ -10477,10 +10433,6 @@ snapshots:
 
   uglify-js@3.19.3:
     optional: true
-
-  uid@2.0.2:
-    dependencies:
-      '@lukeed/csprng': 1.1.0
 
   undici-types@7.16.0: {}
 
