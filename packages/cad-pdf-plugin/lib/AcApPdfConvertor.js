@@ -110,16 +110,22 @@ var AcApPdfConvertor = /** @class */ (function () {
     };
     AcApPdfConvertor.prototype.buildSvg = function (context_1) {
         return __awaiter(this, arguments, void 0, function (context, options) {
-            var view, scene, layout, lines, meshes, _a, _b, _c, layer, state, batches, entities, renderer, entities_1, entities_1_1, entity;
+            var view, showLineWeight, scene, layout, lines, meshes, _a, _b, _c, layer, state, batches, entities, renderer, entities_1, entities_1_1, entity;
             var e_1, _d, e_2, _e;
             if (options === void 0) { options = {}; }
             return __generator(this, function (_f) {
                 switch (_f.label) {
                     case 0:
-                        if (!options.renderedScene) return [3 /*break*/, 2];
+                        if (!options.renderedScene) return [3 /*break*/, 3];
                         view = context.view;
-                        return [4 /*yield*/, waitForPdfSceneReady(view)];
+                        showLineWeight = options.showLineWeight !== false;
+                        // 场景 batch 只有在 LineMaterial 路径下才带 lineWidth；失败只警告不崩。
+                        return [4 /*yield*/, this.tryEnableSceneLineWeight(view, context, showLineWeight)];
                     case 1:
+                        // 场景 batch 只有在 LineMaterial 路径下才带 lineWidth；失败只警告不崩。
+                        _f.sent();
+                        return [4 /*yield*/, waitForPdfSceneReady(view)];
+                    case 2:
                         _f.sent();
                         scene = view.cadScene;
                         layout = scene.activeLayout;
@@ -145,8 +151,11 @@ var AcApPdfConvertor = /** @class */ (function () {
                             }
                             finally { if (e_1) throw e_1.error; }
                         }
-                        return [2 /*return*/, sceneBatchesToSvg(lines, meshes)];
-                    case 2:
+                        return [2 /*return*/, sceneBatchesToSvg(lines, meshes, {
+                                monochrome: !!options.monochrome,
+                                showLineWeight: showLineWeight
+                            })];
+                    case 3:
                         AcSvgRenderer.prepareExport();
                         entities = context.doc.database.tables.blockTable.modelSpace.newIterator();
                         renderer = new AcSvgRenderer();
@@ -181,6 +190,45 @@ var AcApPdfConvertor = /** @class */ (function () {
         renderer.currentBackgroundColor = bg;
         renderer.changeForeground(bg === 0 ? 0xffffff : 0x000000);
     };
+    /**
+     * 场景 PDF 需要 LineMaterial.linewidth 才能分层级；尽量打开 LWDISPLAY。
+     * 保护性：任何失败只 console.warn，不抛崩导出。
+     */
+    AcApPdfConvertor.prototype.tryEnableSceneLineWeight = function (view, context, showLineWeight) {
+        return __awaiter(this, void 0, void 0, function () {
+            var renderer, db, err_1, message;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        if (!showLineWeight)
+                            return [2 /*return*/];
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 3, , 4]);
+                        renderer = view.renderer;
+                        if (renderer.showLineWeight)
+                            return [2 /*return*/];
+                        // 直接改 renderer + regen；不写 lwdisplay，避免 sysVar 监听重复 clear。
+                        renderer.showLineWeight = true;
+                        db = context.doc.database;
+                        if (typeof view.clear === 'function')
+                            view.clear();
+                        if (typeof db.regen === 'function')
+                            db.regen();
+                        return [4 /*yield*/, waitForPdfSceneReady(view)];
+                    case 2:
+                        _a.sent();
+                        return [3 /*break*/, 4];
+                    case 3:
+                        err_1 = _a.sent();
+                        message = err_1 instanceof Error ? err_1.message : String(err_1);
+                        console.warn('[cad-pdf-plugin] 场景线宽开启失败，将回退等宽描边:', message);
+                        return [3 /*break*/, 4];
+                    case 4: return [2 /*return*/];
+                }
+            });
+        });
+    };
     AcApPdfConvertor.prototype.downloadAsPdf = function (svgString, downloadName, options) {
         return __awaiter(this, void 0, void 0, function () {
             var parser, svgDoc, svgEl, _a, minX, minY, maxX, maxY, width, height, margin, paddedWidth, paddedHeight, vb, vbWidth, vbHeight, pageWidth, pageHeight, scale, drawWidth, drawHeight, offsetX, offsetY, svgStrokeWidth_1, orientation, pdf, fontFamily_1, songFontFamily_1;
@@ -211,7 +259,8 @@ var AcApPdfConvertor = /** @class */ (function () {
                         drawHeight = vbHeight * scale;
                         offsetX = (pageWidth - drawWidth) / 2;
                         offsetY = (pageHeight - drawHeight) / 2;
-                        if (options.hairlineWidthMm) {
+                        // 线宽层级开启时禁止 hairline 一刀切（会抹平粗细）。
+                        if (options.hairlineWidthMm && options.showLineWeight === false) {
                             svgStrokeWidth_1 = options.hairlineWidthMm / scale;
                             svgEl.querySelectorAll('[vector-effect="non-scaling-stroke"]').forEach(function (element) {
                                 element.setAttribute('stroke-width', String(svgStrokeWidth_1));

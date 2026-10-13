@@ -24,6 +24,8 @@ export interface AcApPdfExportOptions {
   backgroundColor?: number
   showLineWeight?: boolean
   hairlineWidthMm?: number
+  /** 强制黑笔白底（近白保留）；对齐 AutoCAD monochrome.ctb 出图可读性。 */
+  monochrome?: boolean
   fontUrl?: string
   fontFamily?: string
   /** Song-style TTF used by source text styles such as SimSun/STSong. */
@@ -56,6 +58,9 @@ export class AcApPdfConvertor {
   ): Promise<string> {
     if (options.renderedScene) {
       const view = context.view as AcTrView2d
+      const showLineWeight = options.showLineWeight !== false
+      // 场景 batch 只有在 LineMaterial 路径下才带 lineWidth；失败只警告不崩。
+      await this.tryEnableSceneLineWeight(view, context, showLineWeight)
       await waitForPdfSceneReady(view)
       const scene = view.cadScene
       const layout = scene.activeLayout
@@ -69,7 +74,10 @@ export class AcApPdfConvertor {
         lines.push(...batches.lineBatches)
         meshes.push(...batches.meshBatches)
       }
-      return sceneBatchesToSvg(lines, meshes)
+      return sceneBatchesToSvg(lines, meshes, {
+        monochrome: !!options.monochrome,
+        showLineWeight
+      })
     }
     AcSvgRenderer.prepareExport()
 
@@ -107,6 +115,34 @@ export class AcApPdfConvertor {
     renderer.changeForeground(bg === 0 ? 0xffffff : 0x000000)
   }
 
+  /**
+   * 场景 PDF 需要 LineMaterial.linewidth 才能分层级；尽量打开 LWDISPLAY。
+   * 保护性：任何失败只 console.warn，不抛崩导出。
+   */
+  private async tryEnableSceneLineWeight(
+    view: AcTrView2d,
+    context: AcApContext,
+    showLineWeight: boolean
+  ): Promise<void> {
+    if (!showLineWeight) return
+    try {
+      const renderer = view.renderer as { showLineWeight?: boolean }
+      if (renderer.showLineWeight) return
+      // 直接改 renderer + regen；不写 lwdisplay，避免 sysVar 监听重复 clear。
+      renderer.showLineWeight = true
+      const db = context.doc.database as { regen?: () => void }
+      if (typeof view.clear === 'function') view.clear()
+      if (typeof db.regen === 'function') db.regen()
+      await waitForPdfSceneReady(view)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      console.warn(
+        '[cad-pdf-plugin] 场景线宽开启失败，将回退等宽描边:',
+        message
+      )
+    }
+  }
+
   private async downloadAsPdf(
     svgString: string,
     downloadName: string,
@@ -140,7 +176,8 @@ export class AcApPdfConvertor {
     const offsetX = (pageWidth - drawWidth) / 2
     const offsetY = (pageHeight - drawHeight) / 2
 
-    if (options.hairlineWidthMm) {
+    // 线宽层级开启时禁止 hairline 一刀切（会抹平粗细）。
+    if (options.hairlineWidthMm && options.showLineWeight === false) {
       const svgStrokeWidth = options.hairlineWidthMm / scale
       svgEl.querySelectorAll('[vector-effect="non-scaling-stroke"]').forEach(element => {
         element.setAttribute('stroke-width', String(svgStrokeWidth))

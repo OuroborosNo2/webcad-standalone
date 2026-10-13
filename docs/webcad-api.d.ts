@@ -6,7 +6,7 @@ export interface Methods {
   'document.info': [{}, { name: string; readOnly: boolean; apiVersion: '1.0' }]
   'document.open': [{ name: string; bytes: ArrayBuffer | Uint8Array; mode?: 'read' | 'write' }, { name: string; readOnly: boolean }]
   'document.export': [{}, { name: string; bytes: Uint8Array; mime: 'application/dxf' }]
-  'document.download': [{ format: 'dxf' | 'dwg' | 'pdf' }, { downloaded: true; name: string }]
+  'document.download': [{ format: 'dxf' | 'dwg' | 'pdf'; monochrome?: boolean; showLineWeight?: boolean }, { downloaded: true; name: string }]
   'entities.list': [{ offset?: number; limit?: number }, { total: number; offset: number; items: Entity[] }]
   'selection.get': [{}, { ids: string[] }]
   'selection.set': [{ ids: string[] }, { ids: string[] }]

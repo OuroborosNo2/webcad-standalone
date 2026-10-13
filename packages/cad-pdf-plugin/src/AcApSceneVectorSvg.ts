@@ -7,14 +7,64 @@ const n = (value: number) => {
   return Number(value.toFixed(6))
 }
 
+/** ?????????????????????????? Plot monochrome.ctb???*/
+export function forceMonochromeRgb(value: number): number {
+  const r = (value >> 16) & 0xff
+  const g = (value >> 8) & 0xff
+  const b = value & 0xff
+  if (r >= 240 && g >= 240 && b >= 240) return 0xffffff
+  return 0x000000
+}
+
+/**
+ * LineMaterial.linewidth????? CAD ??(0.01mm) / 40?
+ * COM ???*0.4 ???*1.2 ????? *0.95 ? CTB ?????????????
+ */
+export function sceneStrokeWidthFromLineWidth(
+  lineWidth: number | undefined,
+  hairline: number
+): number {
+  if (lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)) {
+    return hairline
+  }
+  return Math.max(hairline, Number((lineWidth * 0.95).toFixed(4)))
+}
+
+export interface SceneBatchesToSvgOptions {
+  /** ?? PDF ??????????????false ??????*/
+  monochrome?: boolean
+  /**
+   * ??batch.lineWidth ??????????LWDISPLAY / Plot ???????
+   * ?? false????? hairline??????????
+   */
+  showLineWeight?: boolean
+  /** ??lineWidth ??????????????????????????*/
+  strokeWidth?: number
+}
+
 /** Pure vector output from the same glyph geometry that was rendered on screen.
  * Text is deliberately outlined: no embedded-font relayout, whitespace loss,
  * or fallback-font substitution can move it during PDF conversion.
  */
 export function sceneBatchesToSvg(
   lines: AcExLineBatch[],
-  meshes: AcExMeshBatch[]
+  meshes: AcExMeshBatch[],
+  options: SceneBatchesToSvgOptions = {}
 ): string {
+  const paint = (value: number) =>
+    options.monochrome ? forceMonochromeRgb(value) : value
+  // ????????????.2 ????COM ???????????
+  const hairline = options.strokeWidth ?? (options.monochrome ? 0.38 : 0.12)
+  const showLineWeight = !!options.showLineWeight
+  const strokeFor = (lineWidth?: number) =>
+    showLineWeight
+      ? sceneStrokeWidthFromLineWidth(lineWidth, hairline)
+      : hairline
+  // ????????????viewBox???????????????????
+  const strokeAttrs = (width: number) =>
+    showLineWeight
+      ? `stroke-width="${width}"`
+      : `stroke-width="${width}" vector-effect="non-scaling-stroke"`
   let minX = Infinity,
     minY = Infinity,
     maxX = -Infinity,
@@ -39,7 +89,7 @@ export function sceneBatchesToSvg(
       for (const i of ids) {
         const [x, y] = point(batch, i)
         parts.push(
-          `<circle cx="${x}" cy="${y}" r="0.08" fill="${color(batch.color)}"/>`
+          `<circle cx="${x}" cy="${y}" r="0.08" fill="${color(paint(batch.color))}"/>`
         )
       }
       continue
@@ -109,10 +159,15 @@ export function sceneBatchesToSvg(
           }
         }
       }
+      // HATCH ??lineWidth??????????????????CTB???
+      const hatchWidth = showLineWeight
+        ? Math.max(hairline, hairline * 1.6)
+        : hairline
       parts.push(
-        `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})"><path fill="none" stroke="${color(batch.color)}" stroke-width="0.12" vector-effect="non-scaling-stroke" d="${strokes.join('')}"/></g>`
+        `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})"><path fill="none" stroke="${color(paint(batch.color))}" ${strokeAttrs(hatchWidth)} d="${strokes.join('')}"/></g>`
       )
-    } else if (d) parts.push(`<path fill="${color(batch.color)}" d="${d}"/>`)
+    } else if (d)
+      parts.push(`<path fill="${color(paint(batch.color))}" d="${d}"/>`)
   }
   for (const batch of lines) {
     const ids =
@@ -151,10 +206,12 @@ export function sceneBatchesToSvg(
       }
       if (guard >= 100000) throw new Error('Excessive line pattern complexity')
     }
-    if (d)
+    if (d) {
+      const width = strokeFor(batch.lineWidth)
       parts.push(
-        `<path fill="none" stroke="${color(batch.color)}" stroke-width="0.12" vector-effect="non-scaling-stroke" d="${d}"/>`
+        `<path fill="none" stroke="${color(paint(batch.color))}" ${strokeAttrs(width)} d="${d}"/>`
       )
+    }
   }
   if (!parts.length)
     throw new Error('Empty rendered scene cannot be exported as PDF')
