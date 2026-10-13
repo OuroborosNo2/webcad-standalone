@@ -12456,11 +12456,11 @@ function LK(n) {
   return t >= 240 && e >= 240 && r >= 240 ? 16777215 : 0;
 }
 function PK(n, t) {
-  return n == null || !(n > 0) || !Number.isFinite(n) ? t : Math.max(t, Number((n * 1.2).toFixed(4)));
+  return n == null || !(n > 0) || !Number.isFinite(n) ? t : Math.max(t, Number((n * 0.95).toFixed(4)));
 }
 function NK(n, t, e = {}) {
   var g, y;
-  const r = (v) => e.monochrome ? LK(v) : v, i = e.strokeWidth ?? (e.monochrome ? 0.45 : 0.12), s = !!e.showLineWeight, A = (v) => s ? PK(v, i) : i, a = (v) => s ? `stroke-width="${v}"` : `stroke-width="${v}" vector-effect="non-scaling-stroke"`;
+  const r = (v) => e.monochrome ? LK(v) : v, i = e.strokeWidth ?? (e.monochrome ? 0.38 : 0.12), s = !!e.showLineWeight, A = (v) => s ? PK(v, i) : i, a = (v) => s ? `stroke-width="${v}"` : `stroke-width="${v}" vector-effect="non-scaling-stroke"`;
   let o = 1 / 0, l = 1 / 0, c = -1 / 0, u = -1 / 0;
   const d = (v, b) => {
     const C = ro(v.positions[b * 3] + v.offset[0]), x = ro(-(v.positions[b * 3 + 1] + v.offset[1]));

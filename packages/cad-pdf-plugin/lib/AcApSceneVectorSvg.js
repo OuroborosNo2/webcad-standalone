@@ -40,7 +40,7 @@ var n = function (value) {
         throw new Error('Non-finite vector PDF coordinate');
     return Number(value.toFixed(6));
 };
-/** 强制单色：近白保留（白底不涂黑），其余笔色改黑（对齐 Plot monochrome.ctb）。 */
+/** ?????????????????????????? Plot monochrome.ctb???*/
 export function forceMonochromeRgb(value) {
     var r = (value >> 16) & 0xff;
     var g = (value >> 8) & 0xff;
@@ -50,14 +50,14 @@ export function forceMonochromeRgb(value) {
     return 0x000000;
 }
 /**
- * LineMaterial.linewidth（像素）← CAD 线宽(0.01mm) / 40。
- * 精车 COM 并排显示 *0.4 仍明显偏细；提到 *1.2 作 CTB 观感近似（非精确笔号表）。
+ * LineMaterial.linewidth????? CAD ??(0.01mm) / 40?
+ * COM ???*0.4 ???*1.2 ????? *0.95 ? CTB ?????????????
  */
 export function sceneStrokeWidthFromLineWidth(lineWidth, hairline) {
     if (lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)) {
         return hairline;
     }
-    return Math.max(hairline, Number((lineWidth * 1.2).toFixed(4)));
+    return Math.max(hairline, Number((lineWidth * 0.95).toFixed(4)));
 }
 /** Pure vector output from the same glyph geometry that was rendered on screen.
  * Text is deliberately outlined: no embedded-font relayout, whitespace loss,
@@ -70,15 +70,15 @@ export function sceneBatchesToSvg(lines, meshes, options) {
     var paint = function (value) {
         return options.monochrome ? forceMonochromeRgb(value) : value;
     };
-    // 单色出卡默认发丝加粗：0.2 在精车 COM 并排仍像「发灰细线」
-    var hairline = (_c = options.strokeWidth) !== null && _c !== void 0 ? _c : (options.monochrome ? 0.45 : 0.12);
+    // ????????????.2 ????COM ???????????
+    var hairline = (_c = options.strokeWidth) !== null && _c !== void 0 ? _c : (options.monochrome ? 0.38 : 0.12);
     var showLineWeight = !!options.showLineWeight;
     var strokeFor = function (lineWidth) {
         return showLineWeight
             ? sceneStrokeWidthFromLineWidth(lineWidth, hairline)
             : hairline;
     };
-    // 真线宽用可缩放描边（随 viewBox→纸面）；等宽发丝保留非缩放像素感。
+    // ????????????viewBox???????????????????
     var strokeAttrs = function (width) {
         return showLineWeight
             ? "stroke-width=\"".concat(width, "\"")
@@ -206,7 +206,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                 }
                 finally { if (e_4) throw e_4.error; }
             }
-            // HATCH 无 lineWidth；单色出卡再加粗以免剖面过淡（仍无 CTB）。
+            // HATCH ??lineWidth??????????????????CTB???
             var hatchWidth = showLineWeight
                 ? Math.max(hairline, hairline * 1.6)
                 : hairline;
