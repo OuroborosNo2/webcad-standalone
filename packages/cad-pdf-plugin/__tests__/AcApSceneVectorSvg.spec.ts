@@ -32,7 +32,7 @@ test('monochrome forces coloured strokes to black and keeps near-white', () => {
   expect(svg).toContain('stroke="#000000"')
   expect(svg).not.toContain('stroke="#ff0000"')
   expect(svg).toContain('fill="#ffffff"')
-  expect(svg).toContain('stroke-width="0.2"')
+  expect(svg).toContain('stroke-width="0.38"')
   expect(svg).toContain('vector-effect="non-scaling-stroke"')
 })
 
@@ -90,6 +90,33 @@ test('materializes a hatch as clipped vector strokes, never solid fill', () => {
   expect(svg).toContain('clip-path="url(#hatch-0)"')
   expect(svg).toContain('M0 -2L10 -2')
   expect(svg).not.toContain('<path fill="#000000"')
+})
+
+test('showLineWeight thickens hatch strokes relative to monochrome hairline', () => {
+  const svg = sceneBatchesToSvg(
+    [],
+    [
+      mesh({
+        hatchPattern: {
+          patternAngle: 0,
+          patternLines: [
+            {
+              angle: 0,
+              base: [0, 0],
+              offset: [0, 2],
+              dashLengths: [],
+              patternLength: 0
+            }
+          ]
+        }
+      })
+    ],
+    { showLineWeight: true, monochrome: true }
+  )
+  // hairline 0.38 * 2.2 = 0.836
+  expect(svg).toContain('stroke-width="0.836"')
+  expect(svg).toContain('clip-path="url(#hatch-0)"')
+  expect(svg).not.toContain('vector-effect="non-scaling-stroke"')
 })
 
 test('rejects unsupported gradients, invalid coordinates and empty scenes', () => {

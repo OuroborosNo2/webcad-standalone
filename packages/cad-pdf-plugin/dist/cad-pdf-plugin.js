@@ -12514,7 +12514,7 @@ function NK(n, t, e = {}) {
           }
         }
       }
-      const O = s ? Math.max(i, i * 1.6) : i;
+      const O = s ? Math.max(i, Number((i * 2.2).toFixed(4))) : i;
       f.push(
         `<defs><clipPath id="${x}" clipPathUnits="userSpaceOnUse"><path d="${C}"/></clipPath></defs><g clip-path="url(#${x})"><path fill="none" stroke="${Lw(r(v.color))}" ${a(O)} d="${F.join("")}"/></g>`
       );

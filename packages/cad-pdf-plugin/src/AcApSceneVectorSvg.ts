@@ -159,9 +159,9 @@ export function sceneBatchesToSvg(
           }
         }
       }
-      // HATCH ??lineWidth??????????????????CTB???
+      // HATCH has no per-batch lineWidth; thicken vs hairline so sections stay readable.
       const hatchWidth = showLineWeight
-        ? Math.max(hairline, hairline * 1.6)
+        ? Math.max(hairline, Number((hairline * 2.2).toFixed(4)))
         : hairline
       parts.push(
         `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})"><path fill="none" stroke="${color(paint(batch.color))}" ${strokeAttrs(hatchWidth)} d="${strokes.join('')}"/></g>`
