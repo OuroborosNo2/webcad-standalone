@@ -1,8 +1,5 @@
 import { AcApDocManager } from '../../app'
-import {
-  ACAP_AUTOCAD_2010_DXF_VERSION,
-  acapNormalizeDxfForAutoCad2010
-} from '../../util/AcApDxfExportCompat'
+import { acapDxfOutForAutoCad2010 } from '../../util/AcApDxfExportCompat'
 import { AcApWebCadAdapter } from '../../service/AcApWebCadAdapter'
 
 /**
@@ -17,9 +14,7 @@ export class AcApDxfConvertor {
     const baseDxf = document.sourceDxfBytes ?? document.sourceDxf
     const dxfContent = baseDxf
       ? new AcApWebCadAdapter(document).exportIncrementalFromSource(baseDxf)
-      : acapNormalizeDxfForAutoCad2010(
-          document.database.dxfOut(undefined, 6, ACAP_AUTOCAD_2010_DXF_VERSION)
-        )
+      : acapDxfOutForAutoCad2010(document.database)
     const baseName = this.getBaseName(document.fileName || document.docTitle)
     this.createFileAndDownloadIt(
       dxfContent,

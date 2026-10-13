@@ -12,6 +12,23 @@ const AUTOCAD_2010_LINEWEIGHTS = [
   80, 90, 100, 106, 120, 140, 158, 200, 211
 ] as const
 const AUTOCAD_2010_LINEWEIGHT_SET = new Set<number>(AUTOCAD_2010_LINEWEIGHTS)
+
+/**
+ * Track A helper: `dxfOut` then `acapNormalizeDxfForAutoCad2010`.
+ * Raw `database.dxfOut` alone is not always ODA-readable (HANDSEED / dictionaries).
+ */
+export function acapDxfOutForAutoCad2010(
+  // Loose typing: data-model AcDbDatabase.dxfOut overload is wider than we need.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  database: { dxfOut: (...args: any[]) => string | Uint8Array },
+  options: { preserveAcadTables?: boolean } = { preserveAcadTables: true }
+): string | Uint8Array {
+  return acapNormalizeDxfForAutoCad2010(
+    database.dxfOut(undefined, 6, ACAP_AUTOCAD_2010_DXF_VERSION),
+    options
+  )
+}
+
 export function acapNormalizeDxfForAutoCad2010(
   dxfContent: string | Uint8Array,
   options: { preserveAcadTables?: boolean } = { preserveAcadTables: true }

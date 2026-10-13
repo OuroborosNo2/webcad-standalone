@@ -1,5 +1,5 @@
 import { AcApDocManager } from '../../app';
-import { ACAP_AUTOCAD_2010_DXF_VERSION, acapNormalizeDxfForAutoCad2010 } from '../../util/AcApDxfExportCompat';
+import { acapDxfOutForAutoCad2010 } from '../../util/AcApDxfExportCompat';
 import { AcApWebCadAdapter } from '../../service/AcApWebCadAdapter';
 /**
  * Utility class for exporting the current CAD drawing to DXF format.
@@ -16,7 +16,7 @@ var AcApDxfConvertor = /** @class */ (function () {
         var baseDxf = (_a = document.sourceDxfBytes) !== null && _a !== void 0 ? _a : document.sourceDxf;
         var dxfContent = baseDxf
             ? new AcApWebCadAdapter(document).exportIncrementalFromSource(baseDxf)
-            : acapNormalizeDxfForAutoCad2010(document.database.dxfOut(undefined, 6, ACAP_AUTOCAD_2010_DXF_VERSION));
+            : acapDxfOutForAutoCad2010(document.database);
         var baseName = this.getBaseName(document.fileName || document.docTitle);
         this.createFileAndDownloadIt(dxfContent, "".concat(baseName, ".dxf"));
     };
