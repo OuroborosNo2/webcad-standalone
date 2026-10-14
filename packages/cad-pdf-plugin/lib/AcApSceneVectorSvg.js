@@ -77,7 +77,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
         return value;
     };
     // Monochrome hairline thicker for COM Plot readability on white paper.
-    var hairline = (_d = options.strokeWidth) !== null && _d !== void 0 ? _d : (options.monochrome ? 0.38 : 0.12);
+    var hairline = (_d = options.strokeWidth) !== null && _d !== void 0 ? _d : (options.monochrome ? 0.45 : 0.12);
     var showLineWeight = !!options.showLineWeight;
     var strokeFor = function (lineWidth) {
         return showLineWeight

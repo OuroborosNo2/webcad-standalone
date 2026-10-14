@@ -17,6 +17,7 @@ resolveWebCadEmbeddedFont
 export interface AcApPdfExportOptions {
   /** Export the displayed glyph outlines, without a second text-layout pass. */
   renderedScene?: boolean
+  /** Explicit page size in mm. When both set, overrides auto paper. */
   pageWidthMm?: number
   pageHeightMm?: number
   frameBBox?: [number, number, number, number]
@@ -36,6 +37,41 @@ export interface AcApPdfExportOptions {
   /** Song-style TTF used by source text styles such as SimSun/STSong. */
   songFontUrl?: string
   songFontFamily?: string
+}
+
+/**
+ * Pick PDF page size: explicit override, else ISO paper matching viewBox aspect.
+ * Portrait A4 (210×297) when tall; landscape A4/A3 when wide — never force landscape.
+ */
+export function resolvePdfPageSizeMm(
+  pageWidthMm: number | undefined,
+  pageHeightMm: number | undefined,
+  vbWidth: number,
+  vbHeight: number
+): { pageWidth: number; pageHeight: number } {
+  if (
+    typeof pageWidthMm === 'number' &&
+    typeof pageHeightMm === 'number' &&
+    pageWidthMm > 0 &&
+    pageHeightMm > 0 &&
+    Number.isFinite(pageWidthMm) &&
+    Number.isFinite(pageHeightMm)
+  ) {
+    return { pageWidth: pageWidthMm, pageHeight: pageHeightMm }
+  }
+  const w = Math.abs(vbWidth) || 210
+  const h = Math.abs(vbHeight) || 297
+  const landscape = w >= h
+  const longSide = Math.max(w, h)
+  // Process-card DXF units ≈ mm; long side >350 → A3.
+  if (longSide > 350) {
+    return landscape
+      ? { pageWidth: 420, pageHeight: 297 }
+      : { pageWidth: 297, pageHeight: 420 }
+  }
+  return landscape
+    ? { pageWidth: 297, pageHeight: 210 }
+    : { pageWidth: 210, pageHeight: 297 }
 }
 
 /**
@@ -172,10 +208,15 @@ export class AcApPdfConvertor {
     }
 
     const vb = svgEl.getAttribute('viewBox')?.trim().split(/\s+/).map(Number)
-    const vbWidth = vb && vb.length === 4 ? Math.abs(vb[2]) : 297
-    const vbHeight = vb && vb.length === 4 ? Math.abs(vb[3]) : 210
-    const pageWidth = options.pageWidthMm ?? vbWidth
-    const pageHeight = options.pageHeightMm ?? vbHeight
+    // Fallback portrait A4 — never default landscape (was squashing 精车竖版卡).
+    const vbWidth = vb && vb.length === 4 ? Math.abs(vb[2]) : 210
+    const vbHeight = vb && vb.length === 4 ? Math.abs(vb[3]) : 297
+    const { pageWidth, pageHeight } = resolvePdfPageSizeMm(
+      options.pageWidthMm,
+      options.pageHeightMm,
+      vbWidth,
+      vbHeight
+    )
     const scale = Math.min(pageWidth / vbWidth, pageHeight / vbHeight)
     const drawWidth = vbWidth * scale
     const drawHeight = vbHeight * scale

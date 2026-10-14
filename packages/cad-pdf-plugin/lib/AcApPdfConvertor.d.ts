@@ -2,6 +2,7 @@ import type { AcApContext } from '@mlightcad/cad-simple-viewer';
 export interface AcApPdfExportOptions {
     /** Export the displayed glyph outlines, without a second text-layout pass. */
     renderedScene?: boolean;
+    /** Explicit page size in mm. When both set, overrides auto paper. */
     pageWidthMm?: number;
     pageHeightMm?: number;
     frameBBox?: [number, number, number, number];
@@ -22,6 +23,14 @@ export interface AcApPdfExportOptions {
     songFontUrl?: string;
     songFontFamily?: string;
 }
+/**
+ * Pick PDF page size: explicit override, else ISO paper matching viewBox aspect.
+ * Portrait A4 (210×297) when tall; landscape A4/A3 when wide — never force landscape.
+ */
+export declare function resolvePdfPageSizeMm(pageWidthMm: number | undefined, pageHeightMm: number | undefined, vbWidth: number, vbHeight: number): {
+    pageWidth: number;
+    pageHeight: number;
+};
 /**
  * Utility class for converting CAD drawings to PDF format.
  *

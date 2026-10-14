@@ -6,7 +6,7 @@
 export { AUTO_CAD_COLOR_INDEX, aciIndexForRgb, applyAutocadPaperColor, snapRgbToAutocadAci } from './AcApAciColorProfile';
 export { AcApConvertToPdfCmd } from './AcApConvertToPdfCmd';
 export { AcApImportPdfCmd } from './AcApImportPdfCmd';
-export { AcApPdfConvertor } from './AcApPdfConvertor';
+export { AcApPdfConvertor, resolvePdfPageSizeMm } from './AcApPdfConvertor';
 export { AcApPdfImportConvertor } from './AcApPdfImportConvertor';
 export { createPdfPlugin } from './createPdfPlugin';
 export { PDF_PLUGIN_NAME, PDF_PLUGIN_TRIGGERS } from './register';

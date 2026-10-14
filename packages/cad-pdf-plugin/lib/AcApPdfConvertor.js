@@ -79,6 +79,33 @@ import { sceneBatchesToSvg } from './AcApSceneVectorSvg';
 import { waitForPdfSceneReady } from './AcApSceneReady';
 import { resolveWebCadEmbeddedFont } from './AcApPdfFontResolver';
 /**
+ * Pick PDF page size: explicit override, else ISO paper matching viewBox aspect.
+ * Portrait A4 (210×297) when tall; landscape A4/A3 when wide — never force landscape.
+ */
+export function resolvePdfPageSizeMm(pageWidthMm, pageHeightMm, vbWidth, vbHeight) {
+    if (typeof pageWidthMm === 'number' &&
+        typeof pageHeightMm === 'number' &&
+        pageWidthMm > 0 &&
+        pageHeightMm > 0 &&
+        Number.isFinite(pageWidthMm) &&
+        Number.isFinite(pageHeightMm)) {
+        return { pageWidth: pageWidthMm, pageHeight: pageHeightMm };
+    }
+    var w = Math.abs(vbWidth) || 210;
+    var h = Math.abs(vbHeight) || 297;
+    var landscape = w >= h;
+    var longSide = Math.max(w, h);
+    // Process-card DXF units ≈ mm; long side >350 → A3.
+    if (longSide > 350) {
+        return landscape
+            ? { pageWidth: 420, pageHeight: 297 }
+            : { pageWidth: 297, pageHeight: 420 };
+    }
+    return landscape
+        ? { pageWidth: 297, pageHeight: 210 }
+        : { pageWidth: 210, pageHeight: 297 };
+}
+/**
  * Utility class for converting CAD drawings to PDF format.
  *
  * Reuses the SVG renderer pipeline and converts the resulting SVG to a
@@ -233,11 +260,11 @@ var AcApPdfConvertor = /** @class */ (function () {
     };
     AcApPdfConvertor.prototype.downloadAsPdf = function (svgString, downloadName, options) {
         return __awaiter(this, void 0, void 0, function () {
-            var parser, svgDoc, svgEl, _a, minX, minY, maxX, maxY, width, height, margin, paddedWidth, paddedHeight, vb, vbWidth, vbHeight, pageWidth, pageHeight, scale, drawWidth, drawHeight, offsetX, offsetY, svgStrokeWidth_1, orientation, pdf, fontFamily_1, songFontFamily_1;
+            var parser, svgDoc, svgEl, _a, minX, minY, maxX, maxY, width, height, margin, paddedWidth, paddedHeight, vb, vbWidth, vbHeight, _b, pageWidth, pageHeight, scale, drawWidth, drawHeight, offsetX, offsetY, svgStrokeWidth_1, orientation, pdf, fontFamily_1, songFontFamily_1;
             var _this = this;
-            var _b, _c, _d, _e;
-            return __generator(this, function (_f) {
-                switch (_f.label) {
+            var _c, _d;
+            return __generator(this, function (_e) {
+                switch (_e.label) {
                     case 0:
                         parser = new DOMParser();
                         svgDoc = parser.parseFromString(svgString, 'image/svg+xml');
@@ -246,16 +273,15 @@ var AcApPdfConvertor = /** @class */ (function () {
                             _a = __read(options.frameBBox, 4), minX = _a[0], minY = _a[1], maxX = _a[2], maxY = _a[3];
                             width = Math.max(maxX - minX, 1e-6);
                             height = Math.max(maxY - minY, 1e-6);
-                            margin = Math.max((_b = options.fitMargin) !== null && _b !== void 0 ? _b : 1.02, 1);
+                            margin = Math.max((_c = options.fitMargin) !== null && _c !== void 0 ? _c : 1.02, 1);
                             paddedWidth = width * margin;
                             paddedHeight = height * margin;
                             svgEl.setAttribute('viewBox', "".concat((minX + maxX - paddedWidth) / 2, " ").concat(-(minY + maxY + paddedHeight) / 2, " ").concat(paddedWidth, " ").concat(paddedHeight));
                         }
-                        vb = (_c = svgEl.getAttribute('viewBox')) === null || _c === void 0 ? void 0 : _c.trim().split(/\s+/).map(Number);
-                        vbWidth = vb && vb.length === 4 ? Math.abs(vb[2]) : 297;
-                        vbHeight = vb && vb.length === 4 ? Math.abs(vb[3]) : 210;
-                        pageWidth = (_d = options.pageWidthMm) !== null && _d !== void 0 ? _d : vbWidth;
-                        pageHeight = (_e = options.pageHeightMm) !== null && _e !== void 0 ? _e : vbHeight;
+                        vb = (_d = svgEl.getAttribute('viewBox')) === null || _d === void 0 ? void 0 : _d.trim().split(/\s+/).map(Number);
+                        vbWidth = vb && vb.length === 4 ? Math.abs(vb[2]) : 210;
+                        vbHeight = vb && vb.length === 4 ? Math.abs(vb[3]) : 297;
+                        _b = resolvePdfPageSizeMm(options.pageWidthMm, options.pageHeightMm, vbWidth, vbHeight), pageWidth = _b.pageWidth, pageHeight = _b.pageHeight;
                         scale = Math.min(pageWidth / vbWidth, pageHeight / vbHeight);
                         drawWidth = vbWidth * scale;
                         drawHeight = vbHeight * scale;
@@ -281,22 +307,22 @@ var AcApPdfConvertor = /** @class */ (function () {
                         fontFamily_1 = options.fontFamily || 'WEBCADFangSong';
                         return [4 /*yield*/, this.registerEmbeddedFont(pdf, options.fontUrl, fontFamily_1, 'webcad-fangsong.ttf')];
                     case 1:
-                        _f.sent();
+                        _e.sent();
                         songFontFamily_1 = options.songFontUrl
                             ? options.songFontFamily || 'WEBCADSong'
                             : undefined;
                         if (!(options.songFontUrl && songFontFamily_1)) return [3 /*break*/, 3];
                         return [4 /*yield*/, this.registerEmbeddedFont(pdf, options.songFontUrl, songFontFamily_1, 'webcad-song.ttf')];
                     case 2:
-                        _f.sent();
-                        _f.label = 3;
+                        _e.sent();
+                        _e.label = 3;
                     case 3:
                         svgEl.querySelectorAll('text').forEach(function (text) {
                             var family = _this.resolveEmbeddedTextFont(text, fontFamily_1, songFontFamily_1);
                             text.setAttribute('font-family', family);
                             text.querySelectorAll('tspan').forEach(function (span) { return span.setAttribute('font-family', family); });
                         });
-                        _f.label = 4;
+                        _e.label = 4;
                     case 4: return [4 /*yield*/, svg2pdf(svgEl, pdf, {
                             x: offsetX,
                             y: offsetY,
@@ -304,7 +330,7 @@ var AcApPdfConvertor = /** @class */ (function () {
                             height: drawHeight
                         })];
                     case 5:
-                        _f.sent();
+                        _e.sent();
                         pdf.save(downloadName);
                         return [2 /*return*/];
                 }
