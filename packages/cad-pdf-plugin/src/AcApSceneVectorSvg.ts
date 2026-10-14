@@ -22,7 +22,8 @@ export function forceMonochromeRgb(value: number): number {
 
 /**
  * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
- * After COM side-by-side, map with *0.95 so CTB hierarchy stays readable.
+ * *1.15: after portrait A4 fix, *0.95 + hairline floor collapsed CTB hierarchy
+ * (outlines ≈ dims). Slightly reopen thick/thin gap vs COM mono.ctb.
  */
 export function sceneStrokeWidthFromLineWidth(
   lineWidth: number | undefined,
@@ -31,7 +32,7 @@ export function sceneStrokeWidthFromLineWidth(
   if (lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)) {
     return hairline
   }
-  return Math.max(hairline, Number((lineWidth * 0.95).toFixed(4)))
+  return Math.max(hairline, Number((lineWidth * 1.15).toFixed(4)))
 }
 
 export interface SceneBatchesToSvgOptions {
@@ -67,8 +68,9 @@ export function sceneBatchesToSvg(
     if (profile === 'autocad') return applyAutocadPaperColor(value)
     return value
   }
-  // Monochrome hairline thicker for COM Plot readability on white paper.
-  const hairline = options.strokeWidth ?? (options.monochrome ? 0.45 : 0.12)
+  // Monochrome hairline floor for missing lineWidth; keep below outline mapping
+  // so thin dims do not match thick contours (0.45 collapsed hierarchy).
+  const hairline = options.strokeWidth ?? (options.monochrome ? 0.35 : 0.12)
   const showLineWeight = !!options.showLineWeight
   const strokeFor = (lineWidth?: number) =>
     showLineWeight
@@ -173,9 +175,9 @@ export function sceneBatchesToSvg(
           }
         }
       }
-      // HATCH has no per-batch lineWidth; thicken vs hairline so sections stay readable.
+      // HATCH: slight thicken vs hairline; 2.2 made 精车剖面过重吞内部细节。
       const hatchWidth = showLineWeight
-        ? Math.max(hairline, Number((hairline * 2.2).toFixed(4)))
+        ? Math.max(hairline, Number((hairline * 1.5).toFixed(4)))
         : hairline
       parts.push(
         `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})"><path fill="none" stroke="${color(paint(batch.color))}" ${strokeAttrs(hatchWidth)} d="${strokes.join('')}"/></g>`

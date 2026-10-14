@@ -4,7 +4,8 @@ import { type ScenePdfColorProfile } from './AcApAciColorProfile';
 export declare function forceMonochromeRgb(value: number): number;
 /**
  * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
- * After COM side-by-side, map with *0.95 so CTB hierarchy stays readable.
+ * *1.15: after portrait A4 fix, *0.95 + hairline floor collapsed CTB hierarchy
+ * (outlines ≈ dims). Slightly reopen thick/thin gap vs COM mono.ctb.
  */
 export declare function sceneStrokeWidthFromLineWidth(lineWidth: number | undefined, hairline: number): number;
 export interface SceneBatchesToSvgOptions {

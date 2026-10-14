@@ -12743,11 +12743,11 @@ function O9(n) {
   return t >= 240 && e >= 240 && r >= 240 ? 16777215 : 0;
 }
 function R9(n, t) {
-  return n == null || !(n > 0) || !Number.isFinite(n) ? t : Math.max(t, Number((n * 0.95).toFixed(4)));
+  return n == null || !(n > 0) || !Number.isFinite(n) ? t : Math.max(t, Number((n * 1.15).toFixed(4)));
 }
 function D9(n, t, e = {}) {
   var y, v;
-  const r = e.colorProfile ?? "autocad", i = (b) => e.monochrome ? O9(b) : r === "autocad" ? l8(b) : b, s = e.strokeWidth ?? (e.monochrome ? 0.45 : 0.12), A = !!e.showLineWeight, a = (b) => A ? R9(b, s) : s, o = (b) => A ? `stroke-width="${b}"` : `stroke-width="${b}" vector-effect="non-scaling-stroke"`;
+  const r = e.colorProfile ?? "autocad", i = (b) => e.monochrome ? O9(b) : r === "autocad" ? l8(b) : b, s = e.strokeWidth ?? (e.monochrome ? 0.35 : 0.12), A = !!e.showLineWeight, a = (b) => A ? R9(b, s) : s, o = (b) => A ? `stroke-width="${b}"` : `stroke-width="${b}" vector-effect="non-scaling-stroke"`;
   let l = 1 / 0, c = 1 / 0, u = -1 / 0, d = -1 / 0;
   const f = (b, C) => {
     const x = ro(b.positions[C * 3] + b.offset[0]), F = ro(-(b.positions[C * 3 + 1] + b.offset[1]));
@@ -12801,7 +12801,7 @@ function D9(n, t, e = {}) {
           }
         }
       }
-      const L = A ? Math.max(s, Number((s * 2.2).toFixed(4))) : s;
+      const L = A ? Math.max(s, Number((s * 1.5).toFixed(4))) : s;
       m.push(
         `<defs><clipPath id="${F}" clipPathUnits="userSpaceOnUse"><path d="${x}"/></clipPath></defs><g clip-path="url(#${F})"><path fill="none" stroke="${Lw(i(b.color))}" ${o(L)} d="${T.join("")}"/></g>`
       );

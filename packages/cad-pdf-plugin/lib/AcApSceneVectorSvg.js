@@ -52,13 +52,14 @@ export function forceMonochromeRgb(value) {
 }
 /**
  * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
- * After COM side-by-side, map with *0.95 so CTB hierarchy stays readable.
+ * *1.15: after portrait A4 fix, *0.95 + hairline floor collapsed CTB hierarchy
+ * (outlines ≈ dims). Slightly reopen thick/thin gap vs COM mono.ctb.
  */
 export function sceneStrokeWidthFromLineWidth(lineWidth, hairline) {
     if (lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)) {
         return hairline;
     }
-    return Math.max(hairline, Number((lineWidth * 0.95).toFixed(4)));
+    return Math.max(hairline, Number((lineWidth * 1.15).toFixed(4)));
 }
 /** Pure vector output from the same glyph geometry that was rendered on screen.
  * Text is deliberately outlined: no embedded-font relayout, whitespace loss,
@@ -76,8 +77,9 @@ export function sceneBatchesToSvg(lines, meshes, options) {
             return applyAutocadPaperColor(value);
         return value;
     };
-    // Monochrome hairline thicker for COM Plot readability on white paper.
-    var hairline = (_d = options.strokeWidth) !== null && _d !== void 0 ? _d : (options.monochrome ? 0.45 : 0.12);
+    // Monochrome hairline floor for missing lineWidth; keep below outline mapping
+    // so thin dims do not match thick contours (0.45 collapsed hierarchy).
+    var hairline = (_d = options.strokeWidth) !== null && _d !== void 0 ? _d : (options.monochrome ? 0.35 : 0.12);
     var showLineWeight = !!options.showLineWeight;
     var strokeFor = function (lineWidth) {
         return showLineWeight
@@ -212,9 +214,9 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                 }
                 finally { if (e_4) throw e_4.error; }
             }
-            // HATCH has no per-batch lineWidth; thicken vs hairline so sections stay readable.
+            // HATCH: slight thicken vs hairline; 2.2 made 精车剖面过重吞内部细节。
             var hatchWidth = showLineWeight
-                ? Math.max(hairline, Number((hairline * 2.2).toFixed(4)))
+                ? Math.max(hairline, Number((hairline * 1.5).toFixed(4)))
                 : hairline;
             parts.push("<defs><clipPath id=\"".concat(id, "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"").concat(d, "\"/></clipPath></defs><g clip-path=\"url(#").concat(id, ")\"><path fill=\"none\" stroke=\"").concat(color(paint(batch.color)), "\" ").concat(strokeAttrs(hatchWidth), " d=\"").concat(strokes.join(''), "\"/></g>"));
         }

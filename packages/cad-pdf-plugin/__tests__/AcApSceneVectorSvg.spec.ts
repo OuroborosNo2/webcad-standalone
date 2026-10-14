@@ -32,7 +32,7 @@ test('monochrome forces coloured strokes to black and keeps near-white', () => {
   expect(svg).toContain('stroke="#000000"')
   expect(svg).not.toContain('stroke="#ff0000"')
   expect(svg).toContain('fill="#ffffff"')
-  expect(svg).toContain('stroke-width="0.45"')
+  expect(svg).toContain('stroke-width="0.35"')
   expect(svg).toContain('vector-effect="non-scaling-stroke"')
 })
 
@@ -68,8 +68,8 @@ test('showLineWeight maps batch.lineWidth to distinct scalable strokes', () => {
     [],
     { showLineWeight: true, monochrome: true }
   )
-  expect(svg).toContain('stroke-width="0.95"')
-  expect(svg).toContain('stroke-width="2.945"')
+  expect(svg).toContain('stroke-width="1.15"')
+  expect(svg).toContain('stroke-width="3.565"')
   expect(svg).not.toContain('vector-effect="non-scaling-stroke"')
 })
 
@@ -132,8 +132,8 @@ test('showLineWeight thickens hatch strokes relative to monochrome hairline', ()
     ],
     { showLineWeight: true, monochrome: true }
   )
-  // hairline 0.45 * 2.2 = 0.99
-  expect(svg).toContain('stroke-width="0.99"')
+  // hairline 0.35 * 1.5 = 0.525
+  expect(svg).toContain('stroke-width="0.525"')
   expect(svg).toContain('clip-path="url(#hatch-0)"')
   expect(svg).not.toContain('vector-effect="non-scaling-stroke"')
 })
