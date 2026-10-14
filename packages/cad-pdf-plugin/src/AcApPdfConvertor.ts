@@ -26,6 +26,11 @@ export interface AcApPdfExportOptions {
   hairlineWidthMm?: number
   /** 强制黑笔白底（近白保留）；对齐 AutoCAD monochrome.ctb 出图可读性。 */
   monochrome?: boolean
+  /**
+   * 非 monochrome 时的 ACI 调色（W16）。默认 `autocad`：标准 ACI 色板 + 纸面 ACI7。
+   * `raw` 保留场景 batch RGB。
+   */
+  colorProfile?: 'raw' | 'autocad'
   fontUrl?: string
   fontFamily?: string
   /** Song-style TTF used by source text styles such as SimSun/STSong. */
@@ -76,6 +81,7 @@ export class AcApPdfConvertor {
       }
       return sceneBatchesToSvg(lines, meshes, {
         monochrome: !!options.monochrome,
+        colorProfile: options.colorProfile ?? 'autocad',
         showLineWeight
       })
     }

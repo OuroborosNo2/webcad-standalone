@@ -91,6 +91,11 @@ export function installWebCadApi(onState: (name: string, readOnly: boolean) => v
         const monochrome = p.monochrome !== false
         // 线宽层级默认开：对齐 Plot CTB 粗细差；显式 showLineWeight:false 回退等宽
         const showLineWeight = p.showLineWeight !== false
+        // W16：彩色场景 PDF 默认 ACI 色板+纸面 ACI7；colorProfile:'raw' 保留 batch RGB
+        const colorProfile =
+          p.colorProfile === 'raw' || p.colorProfile === 'autocad'
+            ? p.colorProfile
+            : 'autocad'
         try {
           manager.curView.backgroundColor = 0xffffff
           await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
@@ -100,6 +105,7 @@ export function installWebCadApi(onState: (name: string, readOnly: boolean) => v
             pageHeightMm: 210,
             backgroundColor: 0xffffff,
             monochrome,
+            colorProfile,
             showLineWeight,
           })
         } finally { manager.curView.backgroundColor = previousBackground }

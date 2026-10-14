@@ -1,4 +1,8 @@
 import type { AcExLineBatch, AcExMeshBatch } from '@mlightcad/cad-html-plugin'
+import {
+  applyAutocadPaperColor,
+  type ScenePdfColorProfile
+} from './AcApAciColorProfile'
 
 const color = (value: number) => `#${value.toString(16).padStart(6, '0')}`
 const n = (value: number) => {
@@ -7,7 +11,7 @@ const n = (value: number) => {
   return Number(value.toFixed(6))
 }
 
-/** ?????????????????????????? Plot monochrome.ctb???*/
+/** Force black pen / keep near-white fills — Align AutoCAD Plot monochrome.ctb. */
 export function forceMonochromeRgb(value: number): number {
   const r = (value >> 16) & 0xff
   const g = (value >> 8) & 0xff
@@ -17,8 +21,8 @@ export function forceMonochromeRgb(value: number): number {
 }
 
 /**
- * LineMaterial.linewidth????? CAD ??(0.01mm) / 40?
- * COM ???*0.4 ???*1.2 ????? *0.95 ? CTB ?????????????
+ * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
+ * After COM side-by-side, map with *0.95 so CTB hierarchy stays readable.
  */
 export function sceneStrokeWidthFromLineWidth(
   lineWidth: number | undefined,
@@ -31,14 +35,20 @@ export function sceneStrokeWidthFromLineWidth(
 }
 
 export interface SceneBatchesToSvgOptions {
-  /** ?? PDF ??????????????false ??????*/
+  /** Force black pen on white paper (near-white fills kept). */
   monochrome?: boolean
   /**
-   * ??batch.lineWidth ??????????LWDISPLAY / Plot ???????
-   * ?? false????? hairline??????????
+   * Colour profile when monochrome is off (W16).
+   * - `autocad` (default): ACI palette snap + paper ACI-7 (near-white→black)
+   * - `raw`: pass batch RGB through unchanged
+   */
+  colorProfile?: ScenePdfColorProfile
+  /**
+   * Use batch.lineWidth for LWDISPLAY / Plot-like hierarchy.
+   * When false, all strokes use hairline (+ non-scaling).
    */
   showLineWeight?: boolean
-  /** ??lineWidth ??????????????????????????*/
+  /** Override hairline when lineWidth is absent / unused. */
   strokeWidth?: number
 }
 
@@ -51,16 +61,20 @@ export function sceneBatchesToSvg(
   meshes: AcExMeshBatch[],
   options: SceneBatchesToSvgOptions = {}
 ): string {
-  const paint = (value: number) =>
-    options.monochrome ? forceMonochromeRgb(value) : value
-  // ????????????.2 ????COM ???????????
+  const profile: ScenePdfColorProfile = options.colorProfile ?? 'autocad'
+  const paint = (value: number) => {
+    if (options.monochrome) return forceMonochromeRgb(value)
+    if (profile === 'autocad') return applyAutocadPaperColor(value)
+    return value
+  }
+  // Monochrome hairline thicker for COM Plot readability on white paper.
   const hairline = options.strokeWidth ?? (options.monochrome ? 0.38 : 0.12)
   const showLineWeight = !!options.showLineWeight
   const strokeFor = (lineWidth?: number) =>
     showLineWeight
       ? sceneStrokeWidthFromLineWidth(lineWidth, hairline)
       : hairline
-  // ????????????viewBox???????????????????
+  // Without lineWeight, keep non-scaling stroke so zoom/viewBox does not thin pens.
   const strokeAttrs = (width: number) =>
     showLineWeight
       ? `stroke-width="${width}"`

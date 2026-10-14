@@ -112,9 +112,10 @@ var AcApPdfConvertor = /** @class */ (function () {
         return __awaiter(this, arguments, void 0, function (context, options) {
             var view, showLineWeight, scene, layout, lines, meshes, _a, _b, _c, layer, state, batches, entities, renderer, entities_1, entities_1_1, entity;
             var e_1, _d, e_2, _e;
+            var _f;
             if (options === void 0) { options = {}; }
-            return __generator(this, function (_f) {
-                switch (_f.label) {
+            return __generator(this, function (_g) {
+                switch (_g.label) {
                     case 0:
                         if (!options.renderedScene) return [3 /*break*/, 3];
                         view = context.view;
@@ -123,10 +124,10 @@ var AcApPdfConvertor = /** @class */ (function () {
                         return [4 /*yield*/, this.tryEnableSceneLineWeight(view, context, showLineWeight)];
                     case 1:
                         // 场景 batch 只有在 LineMaterial 路径下才带 lineWidth；失败只警告不崩。
-                        _f.sent();
+                        _g.sent();
                         return [4 /*yield*/, waitForPdfSceneReady(view)];
                     case 2:
-                        _f.sent();
+                        _g.sent();
                         scene = view.cadScene;
                         layout = scene.activeLayout;
                         if (!layout)
@@ -153,6 +154,7 @@ var AcApPdfConvertor = /** @class */ (function () {
                         }
                         return [2 /*return*/, sceneBatchesToSvg(lines, meshes, {
                                 monochrome: !!options.monochrome,
+                                colorProfile: (_f = options.colorProfile) !== null && _f !== void 0 ? _f : 'autocad',
                                 showLineWeight: showLineWeight
                             })];
                     case 3:

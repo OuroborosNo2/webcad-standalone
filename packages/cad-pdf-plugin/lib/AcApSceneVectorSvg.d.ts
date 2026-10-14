@@ -1,20 +1,27 @@
 import type { AcExLineBatch, AcExMeshBatch } from '@mlightcad/cad-html-plugin';
-/** ?????????????????????????? Plot monochrome.ctb???*/
+import { type ScenePdfColorProfile } from './AcApAciColorProfile';
+/** Force black pen / keep near-white fills — Align AutoCAD Plot monochrome.ctb. */
 export declare function forceMonochromeRgb(value: number): number;
 /**
- * LineMaterial.linewidth????? CAD ??(0.01mm) / 40?
- * COM ???*0.4 ???*1.2 ????? *0.95 ? CTB ?????????????
+ * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
+ * After COM side-by-side, map with *0.95 so CTB hierarchy stays readable.
  */
 export declare function sceneStrokeWidthFromLineWidth(lineWidth: number | undefined, hairline: number): number;
 export interface SceneBatchesToSvgOptions {
-    /** ?? PDF ??????????????false ??????*/
+    /** Force black pen on white paper (near-white fills kept). */
     monochrome?: boolean;
     /**
-     * ??batch.lineWidth ??????????LWDISPLAY / Plot ???????
-     * ?? false????? hairline??????????
+     * Colour profile when monochrome is off (W16).
+     * - `autocad` (default): ACI palette snap + paper ACI-7 (near-white→black)
+     * - `raw`: pass batch RGB through unchanged
+     */
+    colorProfile?: ScenePdfColorProfile;
+    /**
+     * Use batch.lineWidth for LWDISPLAY / Plot-like hierarchy.
+     * When false, all strokes use hairline (+ non-scaling).
      */
     showLineWeight?: boolean;
-    /** ??lineWidth ??????????????????????????*/
+    /** Override hairline when lineWidth is absent / unused. */
     strokeWidth?: number;
 }
 /** Pure vector output from the same glyph geometry that was rendered on screen.

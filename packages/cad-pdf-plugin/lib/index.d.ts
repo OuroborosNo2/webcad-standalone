@@ -3,6 +3,8 @@
  *
  * @packageDocumentation
  */
+export { AUTO_CAD_COLOR_INDEX, aciIndexForRgb, applyAutocadPaperColor, snapRgbToAutocadAci } from './AcApAciColorProfile';
+export type { ScenePdfColorProfile } from './AcApAciColorProfile';
 export { AcApConvertToPdfCmd } from './AcApConvertToPdfCmd';
 export { AcApImportPdfCmd } from './AcApImportPdfCmd';
 export { AcApPdfConvertor } from './AcApPdfConvertor';

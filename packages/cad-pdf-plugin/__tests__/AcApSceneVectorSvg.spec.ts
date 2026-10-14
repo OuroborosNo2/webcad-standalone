@@ -36,6 +36,25 @@ test('monochrome forces coloured strokes to black and keeps near-white', () => {
   expect(svg).toContain('vector-effect="non-scaling-stroke"')
 })
 
+test('autocad colorProfile maps paper ACI-7 near-white strokes to black', () => {
+  // ACI 30 orange stays; near-white (viewer ACI 7 on dark bg) → black on paper.
+  const svg = sceneBatchesToSvg(
+    [line({ color: 0xff7f00 }), line({ color: 0xfefefe, offset: [0, 1, 0] })],
+    [],
+    { colorProfile: 'autocad' }
+  )
+  expect(svg).toContain('stroke="#ff7f00"')
+  expect(svg).toContain('stroke="#000000"')
+  expect(svg).not.toContain('stroke="#fefefe"')
+})
+
+test('raw colorProfile keeps near-white strokes unchanged', () => {
+  const svg = sceneBatchesToSvg([line({ color: 0xfefefe })], [], {
+    colorProfile: 'raw'
+  })
+  expect(svg).toContain('stroke="#fefefe"')
+})
+
 test('showLineWeight maps batch.lineWidth to distinct scalable strokes', () => {
   const svg = sceneBatchesToSvg(
     [
