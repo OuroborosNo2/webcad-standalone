@@ -96,13 +96,28 @@ export function installWebCadApi(onState: (name: string, readOnly: boolean) => v
           p.colorProfile === 'raw' || p.colorProfile === 'autocad'
             ? p.colorProfile
             : 'autocad'
+        // 纸向：显式 pageWidthMm+pageHeightMm 覆盖；未传则 cad-pdf-plugin 按 viewBox
+        // 长短边选竖/横 A4（或 A3）。禁止再硬编码 297×210（曾把精车竖版压成横版）。
+        const pageOverride =
+          p.pageWidthMm !== undefined || p.pageHeightMm !== undefined
+        const pageWidthMm = pageOverride
+          ? number(p.pageWidthMm, 'pageWidthMm', 210)
+          : undefined
+        const pageHeightMm = pageOverride
+          ? number(p.pageHeightMm, 'pageHeightMm', 297)
+          : undefined
+        if (
+          pageOverride &&
+          (!(pageWidthMm! > 0) || !(pageHeightMm! > 0))
+        ) {
+          fail('INVALID_ARGUMENT', 'pageWidthMm/pageHeightMm must be positive.')
+        }
         try {
           manager.curView.backgroundColor = 0xffffff
           await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
           await new AcApPdfConvertor().convert(manager.context, {
             renderedScene: true,
-            pageWidthMm: 297,
-            pageHeightMm: 210,
+            ...(pageOverride ? { pageWidthMm, pageHeightMm } : {}),
             backgroundColor: 0xffffff,
             monochrome,
             colorProfile,

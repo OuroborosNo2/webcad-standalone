@@ -68,7 +68,7 @@ export function sceneBatchesToSvg(
     return value
   }
   // Monochrome hairline thicker for COM Plot readability on white paper.
-  const hairline = options.strokeWidth ?? (options.monochrome ? 0.38 : 0.12)
+  const hairline = options.strokeWidth ?? (options.monochrome ? 0.45 : 0.12)
   const showLineWeight = !!options.showLineWeight
   const strokeFor = (lineWidth?: number) =>
     showLineWeight
