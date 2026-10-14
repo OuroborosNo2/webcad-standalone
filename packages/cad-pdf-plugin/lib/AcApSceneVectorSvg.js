@@ -34,13 +34,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
+import { applyAutocadPaperColor } from './AcApAciColorProfile';
 var color = function (value) { return "#".concat(value.toString(16).padStart(6, '0')); };
 var n = function (value) {
     if (!Number.isFinite(value))
         throw new Error('Non-finite vector PDF coordinate');
     return Number(value.toFixed(6));
 };
-/** ?????????????????????????? Plot monochrome.ctb???*/
+/** Force black pen / keep near-white fills — Align AutoCAD Plot monochrome.ctb. */
 export function forceMonochromeRgb(value) {
     var r = (value >> 16) & 0xff;
     var g = (value >> 8) & 0xff;
@@ -50,8 +51,8 @@ export function forceMonochromeRgb(value) {
     return 0x000000;
 }
 /**
- * LineMaterial.linewidth????? CAD ??(0.01mm) / 40?
- * COM ???*0.4 ???*1.2 ????? *0.95 ? CTB ?????????????
+ * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
+ * After COM side-by-side, map with *0.95 so CTB hierarchy stays readable.
  */
 export function sceneStrokeWidthFromLineWidth(lineWidth, hairline) {
     if (lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)) {
@@ -65,20 +66,25 @@ export function sceneStrokeWidthFromLineWidth(lineWidth, hairline) {
  */
 export function sceneBatchesToSvg(lines, meshes, options) {
     var e_1, _a, e_2, _b;
-    var _c, _d, _e, _f, _g, _h;
+    var _c, _d, _e, _f, _g, _h, _j;
     if (options === void 0) { options = {}; }
+    var profile = (_c = options.colorProfile) !== null && _c !== void 0 ? _c : 'autocad';
     var paint = function (value) {
-        return options.monochrome ? forceMonochromeRgb(value) : value;
+        if (options.monochrome)
+            return forceMonochromeRgb(value);
+        if (profile === 'autocad')
+            return applyAutocadPaperColor(value);
+        return value;
     };
-    // ????????????.2 ????COM ???????????
-    var hairline = (_c = options.strokeWidth) !== null && _c !== void 0 ? _c : (options.monochrome ? 0.38 : 0.12);
+    // Monochrome hairline thicker for COM Plot readability on white paper.
+    var hairline = (_d = options.strokeWidth) !== null && _d !== void 0 ? _d : (options.monochrome ? 0.38 : 0.12);
     var showLineWeight = !!options.showLineWeight;
     var strokeFor = function (lineWidth) {
         return showLineWeight
             ? sceneStrokeWidthFromLineWidth(lineWidth, hairline)
             : hairline;
     };
-    // ????????????viewBox???????????????????
+    // Without lineWeight, keep non-scaling stroke so zoom/viewBox does not thin pens.
     var strokeAttrs = function (width) {
         return showLineWeight
             ? "stroke-width=\"".concat(width, "\"")
@@ -96,22 +102,22 @@ export function sceneBatchesToSvg(lines, meshes, options) {
     };
     var parts = [];
     var _loop_1 = function (batch) {
-        var e_3, _j, e_4, _k;
+        var e_3, _k, e_4, _l;
         if (batch.gradientFill)
             throw new Error('Gradient fill is not supported by scene vector PDF');
-        var ids = (_d = batch.indices) !== null && _d !== void 0 ? _d : Array.from({ length: batch.positions.length / 3 }, function (_, i) { return i; });
+        var ids = (_e = batch.indices) !== null && _e !== void 0 ? _e : Array.from({ length: batch.positions.length / 3 }, function (_, i) { return i; });
         if (batch.points) {
             try {
                 for (var ids_1 = (e_3 = void 0, __values(ids)), ids_1_1 = ids_1.next(); !ids_1_1.done; ids_1_1 = ids_1.next()) {
                     var i = ids_1_1.value;
-                    var _l = __read(point(batch, i), 2), x = _l[0], y = _l[1];
+                    var _m = __read(point(batch, i), 2), x = _m[0], y = _m[1];
                     parts.push("<circle cx=\"".concat(x, "\" cy=\"").concat(y, "\" r=\"0.08\" fill=\"").concat(color(paint(batch.color)), "\"/>"));
                 }
             }
             catch (e_3_1) { e_3 = { error: e_3_1 }; }
             finally {
                 try {
-                    if (ids_1_1 && !ids_1_1.done && (_j = ids_1.return)) _j.call(ids_1);
+                    if (ids_1_1 && !ids_1_1.done && (_k = ids_1.return)) _k.call(ids_1);
                 }
                 finally { if (e_3) throw e_3.error; }
             }
@@ -129,7 +135,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
             var points = Array.from(ids, function (i) { return point(batch, i); });
             var rotation = batch.hatchPattern.patternAngle;
             var _loop_3 = function (line) {
-                var e_5, _p;
+                var e_5, _q;
                 var angle = line.angle + rotation;
                 var dx = Math.cos(angle), dy = Math.sin(angle);
                 var bx = line.base[0] * Math.cos(rotation) -
@@ -173,8 +179,8 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                     for (var j = start; j <= end; j++) {
                         var x = shift + j * line.patternLength;
                         try {
-                            for (var _q = (e_5 = void 0, __values(line.dashLengths)), _r = _q.next(); !_r.done; _r = _q.next()) {
-                                var dash = _r.value;
+                            for (var _r = (e_5 = void 0, __values(line.dashLengths)), _s = _r.next(); !_s.done; _s = _r.next()) {
+                                var dash = _s.value;
                                 if (dash >= 0) {
                                     var a = Math.max(xmin, x), b = Math.min(xmax, x + Math.max(dash, 0.08));
                                     if (b > a)
@@ -186,7 +192,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                         catch (e_5_1) { e_5 = { error: e_5_1 }; }
                         finally {
                             try {
-                                if (_r && !_r.done && (_p = _q.return)) _p.call(_q);
+                                if (_s && !_s.done && (_q = _r.return)) _q.call(_r);
                             }
                             finally { if (e_5) throw e_5.error; }
                         }
@@ -194,15 +200,15 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                 }
             };
             try {
-                for (var _m = (e_4 = void 0, __values(batch.hatchPattern.patternLines)), _o = _m.next(); !_o.done; _o = _m.next()) {
-                    var line = _o.value;
+                for (var _o = (e_4 = void 0, __values(batch.hatchPattern.patternLines)), _p = _o.next(); !_p.done; _p = _o.next()) {
+                    var line = _p.value;
                     _loop_3(line);
                 }
             }
             catch (e_4_1) { e_4 = { error: e_4_1 }; }
             finally {
                 try {
-                    if (_o && !_o.done && (_k = _m.return)) _k.call(_m);
+                    if (_p && !_p.done && (_l = _o.return)) _l.call(_o);
                 }
                 finally { if (e_4) throw e_4.error; }
             }
@@ -229,11 +235,11 @@ export function sceneBatchesToSvg(lines, meshes, options) {
         finally { if (e_1) throw e_1.error; }
     }
     var _loop_2 = function (batch) {
-        var ids = (_e = batch.indices) !== null && _e !== void 0 ? _e : Array.from({ length: batch.positions.length / 3 }, function (_, i) { return i; });
+        var ids = (_f = batch.indices) !== null && _f !== void 0 ? _f : Array.from({ length: batch.positions.length / 3 }, function (_, i) { return i; });
         var d = '';
         var _loop_4 = function (i) {
             var a = point(batch, ids[i]), b = point(batch, ids[i + 1]);
-            var pattern = (_f = batch.linePattern) === null || _f === void 0 ? void 0 : _f.pattern.map(function (v) { return v * batch.linePattern.viewportScale; });
+            var pattern = (_g = batch.linePattern) === null || _g === void 0 ? void 0 : _g.pattern.map(function (v) { return v * batch.linePattern.viewportScale; });
             if (!(pattern === null || pattern === void 0 ? void 0 : pattern.length) || !pattern.some(function (v) { return v < 0; })) {
                 d += "M".concat(a.join(' '), "L").concat(b.join(' '));
                 return "continue";
@@ -242,7 +248,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
             var period = pattern.reduce(function (sum, v) { return sum + Math.abs(v); }, 0);
             if (period <= 0 || length_1 <= 0)
                 return "continue";
-            var phase = ((_h = (_g = batch.lineDistances) === null || _g === void 0 ? void 0 : _g[ids[i]]) !== null && _h !== void 0 ? _h : 0) % period;
+            var phase = ((_j = (_h = batch.lineDistances) === null || _h === void 0 ? void 0 : _h[ids[i]]) !== null && _j !== void 0 ? _j : 0) % period;
             var k = 0;
             while (k < pattern.length - 1 && phase >= Math.abs(pattern[k]))
                 phase -= Math.abs(pattern[k++]);
