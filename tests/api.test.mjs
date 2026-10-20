@@ -5,8 +5,9 @@ import { once } from 'node:events'
 import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createApi, configFromEnv, ApiError } from '../tools/api.mjs'
+import { createApi, configFromEnv, ApiError, resolveDwgConverterPreference } from '../tools/api.mjs'
 const dxf = Buffer.from('0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n')
+const dwg = Buffer.from('AC1024' + 'x'.repeat(64))
 async function fixture(t, options = {}, hooks = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'webcad-test-')), converter = join(dir, 'converter')
   await writeFile(converter, '')
@@ -15,14 +16,16 @@ async function fixture(t, options = {}, hooks = {}) {
   server.listen(0, '127.0.0.1'); await once(server, 'listening')
   t.after(async () => { server.closeAllConnections(); await new Promise(r => server.close(r)); await rm(dir, { recursive: true, force: true }) })
   const base = `http://127.0.0.1:${server.address().port}`
-  return { base, get: path => fetch(base + path), post: (path, bytes = dxf, headers = {}) => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/octet-stream', ...headers }, body: bytes }) }
+  return { base, dir, get: path => fetch(base + path), post: (path, bytes = dxf, headers = {}) => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/octet-stream', ...headers }, body: bytes }) }
 }
 test('health and capability contract does not disclose local paths', async t => {
   const f = await fixture(t)
   const response = await f.get('/api/v1/health'), body = await response.json()
   assert.equal(response.status, 200); assert.equal(body.apiVersion, '1.0'); assert.equal(body.converter.available, true)
+  assert.equal(body.converter.preference, 'auto'); assert.equal(body.converter.oda, true); assert.equal(body.converter.dxfToDwg, true)
   assert.equal(body.requestId, response.headers.get('x-request-id')); assert.equal(JSON.stringify(body).includes(tmpdir()), false)
   const caps = await (await f.get('/api/v1/capabilities')).json(); assert.equal(caps.conversion.maxUploadBytes, 67108864)
+  assert.equal(caps.conversion.preference, 'auto')
 })
 test('structured failures: method, path, content-type, filename, size, data', async t => {
   const f = await fixture(t, { maxUploadBytes: 128 })
@@ -40,9 +43,82 @@ test('structured failures: method, path, content-type, filename, size, data', as
   for (const [response, status, code] of cases) { assert.equal(response.status, status); const value = await response.json(); assert.equal(value.error.code, code); assert.equal(value.error.requestId, response.headers.get('x-request-id')) }
 })
 test('missing ODA is 503 without blocking DXF capabilities', async t => {
-  const f = await fixture(t, { odaPath: '' })
+  const f = await fixture(t, { odaPath: '', libredwgPath: '' })
   assert.equal((await (await f.get('/api/v1/health')).json()).converter.available, false)
   const r = await f.post('/api/v1/conversions/dxf-to-dwg?filename=x.dxf'); assert.equal(r.status, 503)
+})
+test('resolveDwgConverterPreference accepts aliases and rejects unknown values', () => {
+  assert.equal(resolveDwgConverterPreference(''), 'auto')
+  assert.equal(resolveDwgConverterPreference('LibreDWG'), 'libredwg')
+  assert.equal(resolveDwgConverterPreference('dwg2dxf'), 'libredwg')
+  assert.throws(() => resolveDwgConverterPreference('unknown-tool'))
+})
+test('auto uses LibreDWG for DWG→DXF when ODA is absent', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'webcad-ld-'))
+  const dwg2dxf = join(dir, 'dwg2dxf.exe')
+  await writeFile(dwg2dxf, '')
+  t.after(async () => { await rm(dir, { recursive: true, force: true }) })
+  let usedTarget
+  const f = await fixture(t, { odaPath: '', libredwgPath: dwg2dxf, dwgConverter: 'auto' }, {
+    runConverter: async (_c, _i, output, target) => {
+      usedTarget = target
+      await writeFile(join(output, 'drawing.dxf'), '0\nSECTION\n0\nENDSEC\n0\nEOF\n')
+    }
+  })
+  const health = await (await f.get('/api/v1/health')).json()
+  assert.equal(health.converter.available, true)
+  assert.equal(health.converter.libredwg, true)
+  assert.equal(health.converter.oda, false)
+  assert.equal(health.converter.dwgToDxf, true)
+  assert.equal(health.converter.dxfToDwg, false)
+  const r = await f.post('/api/v1/conversions/dwg-to-dxf?filename=x.dwg', dwg)
+  assert.equal(r.status, 200)
+  assert.equal(usedTarget, 'DXF')
+  assert.match(await r.text(), /SECTION/)
+})
+test('force libredwg skips ODA even when ODA exists', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'webcad-ld-force-'))
+  const dwg2dxf = join(dir, 'dwg2dxf.exe')
+  await writeFile(dwg2dxf, '')
+  t.after(async () => { await rm(dir, { recursive: true, force: true }) })
+  let sawLibre = false
+  const f = await fixture(t, { libredwgPath: dwg2dxf, dwgConverter: 'libredwg' }, {
+    runConverter: async (config, _i, output) => {
+      assert.equal(config.dwgConverter, 'libredwg')
+      sawLibre = true
+      await writeFile(join(output, 'drawing.dxf'), 'libredwg-out')
+    }
+  })
+  const r = await f.post('/api/v1/conversions/dwg-to-dxf?filename=x.dwg', dwg)
+  assert.equal(r.status, 200)
+  assert.equal(await r.text(), 'libredwg-out')
+  assert.equal(sawLibre, true)
+})
+test('force oda does not fall back to LibreDWG', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'webcad-oda-force-'))
+  const dwg2dxf = join(dir, 'dwg2dxf.exe')
+  await writeFile(dwg2dxf, '')
+  t.after(async () => { await rm(dir, { recursive: true, force: true }) })
+  const f = await fixture(t, { odaPath: '', libredwgPath: dwg2dxf, dwgConverter: 'oda' }, {
+    runConverter: async () => { throw new Error('should not run converter') }
+  })
+  const r = await f.post('/api/v1/conversions/dwg-to-dxf?filename=x.dwg', dwg)
+  assert.equal(r.status, 503)
+  assert.equal((await r.json()).error.code, 'CONVERTER_UNAVAILABLE')
+})
+test('DXF→DWG refuses LibreDWG even when preference is libredwg', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'webcad-ld-write-'))
+  const dwg2dxf = join(dir, 'dwg2dxf.exe')
+  await writeFile(dwg2dxf, '')
+  t.after(async () => { await rm(dir, { recursive: true, force: true }) })
+  const f = await fixture(t, { odaPath: '', libredwgPath: dwg2dxf, dwgConverter: 'libredwg' }, {
+    runConverter: async () => { throw new Error('must not write DWG via LibreDWG') }
+  })
+  const r = await f.post('/api/v1/conversions/dxf-to-dwg?filename=x.dxf')
+  assert.equal(r.status, 503)
+  const body = await r.json()
+  assert.equal(body.error.code, 'CONVERTER_UNAVAILABLE')
+  assert.match(body.error.message, /ODA|LibreDWG write-back/i)
 })
 test('conversion isolates filenames, produces bytes and cleans temporary paths', async t => {
   let workInput

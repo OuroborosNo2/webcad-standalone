@@ -6,8 +6,8 @@
 
 | 方法 | 路径 | 请求 | 成功响应 |
 | --- | --- | --- | --- |
-| GET | `/health` | 无 | 200，服务状态、ODA 文件可用性、当前并发 |
-| GET | `/capabilities` | 无 | 200，版本、格式、上传上限和转换超时 |
+| GET | `/health` | 无 | 200，服务状态、转换工具可用性（ODA/LibreDWG 偏好）、当前并发 |
+| GET | `/capabilities` | 无 | 200，版本、格式、上传上限、转换超时与工具偏好 |
 | GET | `/openapi.json` | 无 | 200，OpenAPI 3.1 文档 |
 | POST | `/conversions/dwg-to-dxf?filename=drawing.dwg` | 原始 DWG 字节 | 200，AutoCAD 2010 ASCII DXF 字节 |
 | POST | `/conversions/dxf-to-dwg?filename=drawing.dxf` | 原始 ASCII DXF 字节 | 200，AutoCAD 2010 DWG 字节 |
@@ -20,7 +20,7 @@
 
 请求头必须是 `Content-Type: application/octet-stream`，请求体直接放文件字节，**不是 multipart/form-data，也不是 JSON/base64**。查询参数只允许一个 `filename`，不得包含文件夹、控制字符或其他路径信息，长度不超过 180 字符；扩展名须与输入格式一致。
 
-输入先进行大小、扩展名与基本格式检查，再交由 ODA 解析。该检查不能代替 ODA 对完整 CAD 文件的校验。接口不接受服务器文件路径或远程 URL。
+输入先进行大小、扩展名与基本格式检查，再交由配置的转换器处理。**DWG→DXF** 由 `WEBCAD_DWG_CONVERTER` 决定（`auto` / `oda` / `libredwg`）；**DXF→DWG** 仅 ODA。该检查不能代替转换器对完整 CAD 文件的校验。接口不接受服务器文件路径或远程 URL。
 
 转换为同步请求，每次使用独立临时目录，成功、失败后均清理。客户端断开后会取消当前转换。默认 64 MiB 输入限制、120 秒转换超时、单进程内一个并发；忙时返回 429 和 `Retry-After: 2`。建议客户端超时大于上传时间加转换超时，不要无条件自动重试。
 
@@ -39,12 +39,21 @@ curl.exe --fail-with-body -X POST "http://127.0.0.1:5174/api/v1/conversions/dxf-
   "apiVersion": "1.0",
   "service": "webcad",
   "status": "ok",
-  "converter": { "available": true, "active": 0, "maxConcurrent": 1 },
+  "converter": {
+    "available": true,
+    "preference": "auto",
+    "oda": true,
+    "libredwg": false,
+    "dwgToDxf": true,
+    "dxfToDwg": true,
+    "active": 0,
+    "maxConcurrent": 1
+  },
   "requestId": "server-generated-uuid"
 }
 ```
 
-`status: ok` 表示 HTTP 服务可用。`converter.available` 只检查配置的程序文件是否存在，实际能否转换需要通过转换接口确认。未配置 ODA 时，服务仍正常提供 DXF 编辑所需页面和接口说明。
+`status: ok` 表示 HTTP 服务可用。`converter.available` 表示当前配置下至少有一条转换方向可用（不泄露本机路径）。`preference` 为 `WEBCAD_DWG_CONVERTER`。未配置任何转换器时，服务仍正常提供 DXF 编辑所需页面和接口说明。
 
 ## 错误响应
 

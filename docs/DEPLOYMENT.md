@@ -4,7 +4,7 @@
 
 已构建包需要 Node.js 24+ 和支持 WebGL 的 Chrome/Edge。当前实测环境为 Windows、Node 24、Edge。开发构建使用 pnpm 10.33.4，版本由根目录 `packageManager` 固定；安装依赖时保留 `pnpm-lock.yaml` 和 `patches/`。
 
-DWG 转换需要接收方安装 ODA File Converter。本包不附带 ODA、Windows 字体或字体授权。跨平台 ODA 和其他浏览器未在本次验证。
+DWG↔DXF HTTP 转换默认使用接收方安装的 ODA File Converter。**DWG→DXF** 也可改用 LibreDWG `dwg2dxf`（见下表）。本包不附带 ODA、LibreDWG、Windows 字体或字体授权。跨平台 ODA 和其他浏览器未在本次验证。
 
 ## 配置
 
@@ -15,13 +15,15 @@ DWG 转换需要接收方安装 ODA File Converter。本包不附带 ODA、Windo
 | `WEBCAD_HOST` | `127.0.0.1` | 构建后服务监听地址 |
 | `WEBCAD_PORT` | `5174` | 构建后服务端口 |
 | `WEBCAD_ODA_PATH` | 空 | ODA 可执行文件，建议绝对路径 |
+| `WEBCAD_DWG_CONVERTER` | `auto` | DWG→DXF 工具：`auto`（有 ODA 用 ODA，否则 LibreDWG）\|`oda`\|`libredwg`；别名 `CAD_DWG_CONVERTER` |
+| `WEBCAD_LIBREDWG_PATH` | 空 | LibreDWG `dwg2dxf` 可执行文件或所在目录；也可用 `LIBREDWG_PATH` / `LIBREDWG_DWG2DXF` |
 | `WEBCAD_MAX_UPLOAD_BYTES` | `67108864` | HTTP 转换上限，最大可配置 512 MiB；浏览器打开上限固定 64 MiB |
-| `WEBCAD_CONVERT_TIMEOUT_MS` | `120000` | ODA 进程超时，最大 600000 |
+| `WEBCAD_CONVERT_TIMEOUT_MS` | `120000` | 转换进程超时，最大 600000 |
 | `WEBCAD_CONVERT_CONCURRENCY` | `1` | 同时转换数，范围 1–8；满载返回 429 |
 | `WEBCAD_FONT_DIR` | 空 | 本地字体目录，需包含 `fonts.json` |
 | `WEBCAD_REMOTE_FONTS` | `1` | `0` 禁用字体目录中的在线后备资源 |
 
-相对字体/ODA 路径相对于包根目录解析。无开发机路径回退。健康检查只表示 ODA 文件存在，不代表任意 DWG 均可转换成功。
+相对字体/ODA/LibreDWG 路径相对于包根目录解析。无开发机路径回退。健康检查只表示已配置的转换程序文件是否存在，不代表任意 DWG 均可转换成功。**DXF→DWG 写回仅支持 ODA**；LibreDWG 仅用于 DWG→DXF。
 
 ## 字体配置
 
