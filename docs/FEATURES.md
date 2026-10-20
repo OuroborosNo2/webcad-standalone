@@ -45,15 +45,19 @@ WebCAD 基于 MLightCAD 工作区。Vue 查看器、模型和布局、图层、�
 
 ```dotenv
 WEBCAD_ODA_PATH=C:\实际安装目录\ODAFileConverter.exe
+# 可选：仅 DWG→DXF 时改用 LibreDWG（DXF→DWG 仍须 ODA）
+# WEBCAD_DWG_CONVERTER=auto
+# WEBCAD_LIBREDWG_PATH=C:\path\to\dwg2dxf.exe
 ```
 
-| 操作 | 是否需要 ODA |
+| 操作 | 转换器要求 |
 | --- | --- |
 | 打开、编辑、保存 DXF | 不需要 |
-| 对已打开图纸编辑文字、操作分组和共享块 | 不需要；若输入是 DWG，打开阶段需要 |
+| 对已打开图纸编辑文字、操作分组和共享块 | 不需要；若输入是 DWG，打开阶段需要转换或浏览器 LibreDWG 解析 |
 | 将已打开图纸导出 PDF | 不需要；字体和图形须已完成渲染 |
-| 打开 DWG、保存 DWG | 需要 |
-| HTTP DWG → DXF、DXF → DWG 转换 | 需要 |
+| 打开 DWG（HTTP 转 DXF） | ODA，或配置 LibreDWG `dwg2dxf`（`WEBCAD_DWG_CONVERTER`） |
+| 保存 DWG / HTTP DXF → DWG | 需要 ODA（不使用 LibreDWG 写回） |
+| HTTP DWG → DXF | ODA 或 LibreDWG，由 `WEBCAD_DWG_CONVERTER` 决定 |
 
 字体文件也未随包提供；中文显示依赖可用的在线字体或部署方配置的本地字体。配置方法见 [部署说明](DEPLOYMENT.md)。
 

@@ -56,6 +56,24 @@
                       ],
                       "properties": {
                         "available": {
+                          "type": "boolean",
+                          "description": "True when at least one conversion direction can run with the current configuration"
+                        },
+                        "preference": {
+                          "type": "string",
+                          "enum": ["auto", "oda", "libredwg"],
+                          "description": "WEBCAD_DWG_CONVERTER preference for DWG→DXF"
+                        },
+                        "oda": {
+                          "type": "boolean"
+                        },
+                        "libredwg": {
+                          "type": "boolean"
+                        },
+                        "dwgToDxf": {
+                          "type": "boolean"
+                        },
+                        "dxfToDwg": {
                           "type": "boolean"
                         },
                         "active": {
@@ -161,6 +179,22 @@
                       ],
                       "properties": {
                         "available": {
+                          "type": "boolean"
+                        },
+                        "preference": {
+                          "type": "string",
+                          "enum": ["auto", "oda", "libredwg"]
+                        },
+                        "oda": {
+                          "type": "boolean"
+                        },
+                        "libredwg": {
+                          "type": "boolean"
+                        },
+                        "dwgToDxf": {
+                          "type": "boolean"
+                        },
+                        "dxfToDwg": {
                           "type": "boolean"
                         },
                         "input": {
