@@ -219,10 +219,24 @@ export function sceneBatchesToSvg(
           }
         }
       }
-      // HATCH: keep below outline pens (P1.1); was *1.5 and competed with contours.
+      // HATCH (P1.2): patternLines carry geometry; stroke must stay a small
+      // fraction of spacing or mono export reads as 墨块 (P1.1 *1.15 ≥ hairline).
+      // Cap by min line spacing (shader-local |offset|) so dense ANSI31 stays countable.
+      let minSpacing = Infinity
+      for (const line of batch.hatchPattern.patternLines) {
+        const dashed = line.patternLength > 0 && line.dashLengths.length > 0
+        const spacing = dashed
+          ? Math.abs(line.offset[1])
+          : Math.hypot(...line.offset)
+        if (spacing > 1e-8 && spacing < minSpacing) minSpacing = spacing
+      }
+      if (!(minSpacing < Infinity)) minSpacing = hairline * 8
+      // mono hairline≈0.32；精车 ANSI31 spacing≈3.6 → ~0.05–0.07 才接近 COM 可数清
+      const byHair = hairline * 0.18
+      const bySpace = minSpacing * 0.022
       const hatchWidth = showLineWeight
-        ? Math.max(hairline, Number((hairline * 1.15).toFixed(4)))
-        : hairline
+        ? Math.max(0.045, Number(Math.min(byHair, bySpace).toFixed(4)))
+        : Math.max(0.035, Number(Math.min(hairline * 0.4, bySpace).toFixed(4)))
       parts.push(
         `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})"><path fill="none" stroke="${color(paint(batch.color))}" ${strokeAttrs(hatchWidth)} d="${strokes.join('')}"/></g>`
       )

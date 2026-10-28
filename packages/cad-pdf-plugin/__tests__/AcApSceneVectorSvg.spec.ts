@@ -147,8 +147,8 @@ test('showLineWeight keeps hatch below outline pens', () => {
     ],
     { showLineWeight: true, monochrome: true }
   )
-  // hairline 0.32 * 1.15 = 0.368
-  expect(svg).toContain('stroke-width="0.368"')
+  // spacing=2 → min(hairline*0.18, 2*0.022)=min(0.0576,0.044)=0.045 floor (P1.2)
+  expect(svg).toContain('stroke-width="0.045"')
   expect(svg).toContain('clip-path="url(#hatch-0)"')
   expect(svg).not.toContain('vector-effect="non-scaling-stroke"')
 })

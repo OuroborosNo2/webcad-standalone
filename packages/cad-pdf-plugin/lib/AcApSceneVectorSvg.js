@@ -147,7 +147,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
     };
     var parts = [];
     var _loop_1 = function (batch) {
-        var e_3, _k, e_4, _l;
+        var e_3, _k, e_4, _l, e_5, _m;
         if (batch.gradientFill)
             throw new Error('Gradient fill is not supported by scene vector PDF');
         var ids = (_e = batch.indices) !== null && _e !== void 0 ? _e : Array.from({ length: batch.positions.length / 3 }, function (_, i) { return i; });
@@ -155,7 +155,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
             try {
                 for (var ids_1 = (e_3 = void 0, __values(ids)), ids_1_1 = ids_1.next(); !ids_1_1.done; ids_1_1 = ids_1.next()) {
                     var i = ids_1_1.value;
-                    var _m = __read(point(batch, i), 2), x = _m[0], y = _m[1];
+                    var _o = __read(point(batch, i), 2), x = _o[0], y = _o[1];
                     parts.push("<circle cx=\"".concat(x, "\" cy=\"").concat(y, "\" r=\"0.08\" fill=\"").concat(color(paint(batch.color)), "\"/>"));
                 }
             }
@@ -180,7 +180,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
             var points = Array.from(ids, function (i) { return point(batch, i); });
             var rotation = batch.hatchPattern.patternAngle;
             var _loop_3 = function (line) {
-                var e_5, _q;
+                var e_6, _t;
                 var angle = line.angle + rotation;
                 var dx = Math.cos(angle), dy = Math.sin(angle);
                 var bx = line.base[0] * Math.cos(rotation) -
@@ -224,8 +224,8 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                     for (var j = start; j <= end; j++) {
                         var x = shift + j * line.patternLength;
                         try {
-                            for (var _r = (e_5 = void 0, __values(line.dashLengths)), _s = _r.next(); !_s.done; _s = _r.next()) {
-                                var dash = _s.value;
+                            for (var _u = (e_6 = void 0, __values(line.dashLengths)), _v = _u.next(); !_v.done; _v = _u.next()) {
+                                var dash = _v.value;
                                 if (dash >= 0) {
                                     var a = Math.max(xmin, x), b = Math.min(xmax, x + Math.max(dash, 0.08));
                                     if (b > a)
@@ -234,33 +234,59 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                                 x += Math.abs(dash);
                             }
                         }
-                        catch (e_5_1) { e_5 = { error: e_5_1 }; }
+                        catch (e_6_1) { e_6 = { error: e_6_1 }; }
                         finally {
                             try {
-                                if (_s && !_s.done && (_q = _r.return)) _q.call(_r);
+                                if (_v && !_v.done && (_t = _u.return)) _t.call(_u);
                             }
-                            finally { if (e_5) throw e_5.error; }
+                            finally { if (e_6) throw e_6.error; }
                         }
                     }
                 }
             };
             try {
-                for (var _o = (e_4 = void 0, __values(batch.hatchPattern.patternLines)), _p = _o.next(); !_p.done; _p = _o.next()) {
-                    var line = _p.value;
+                for (var _p = (e_4 = void 0, __values(batch.hatchPattern.patternLines)), _q = _p.next(); !_q.done; _q = _p.next()) {
+                    var line = _q.value;
                     _loop_3(line);
                 }
             }
             catch (e_4_1) { e_4 = { error: e_4_1 }; }
             finally {
                 try {
-                    if (_p && !_p.done && (_l = _o.return)) _l.call(_o);
+                    if (_q && !_q.done && (_l = _p.return)) _l.call(_p);
                 }
                 finally { if (e_4) throw e_4.error; }
             }
-            // HATCH: keep below outline pens (P1.1); was *1.5 and competed with contours.
+            // HATCH (P1.2): patternLines carry geometry; stroke must stay a small
+            // fraction of spacing or mono export reads as 墨块 (P1.1 *1.15 ≥ hairline).
+            // Cap by min line spacing (shader-local |offset|) so dense ANSI31 stays countable.
+            var minSpacing = Infinity;
+            try {
+                for (var _r = (e_5 = void 0, __values(batch.hatchPattern.patternLines)), _s = _r.next(); !_s.done; _s = _r.next()) {
+                    var line = _s.value;
+                    var dashed = line.patternLength > 0 && line.dashLengths.length > 0;
+                    var spacing = dashed
+                        ? Math.abs(line.offset[1])
+                        : Math.hypot.apply(Math, __spreadArray([], __read(line.offset), false));
+                    if (spacing > 1e-8 && spacing < minSpacing)
+                        minSpacing = spacing;
+                }
+            }
+            catch (e_5_1) { e_5 = { error: e_5_1 }; }
+            finally {
+                try {
+                    if (_s && !_s.done && (_m = _r.return)) _m.call(_r);
+                }
+                finally { if (e_5) throw e_5.error; }
+            }
+            if (!(minSpacing < Infinity))
+                minSpacing = hairline * 8;
+            // mono hairline≈0.32；精车 ANSI31 spacing≈3.6 → ~0.05–0.07 才接近 COM 可数清
+            var byHair = hairline * 0.18;
+            var bySpace = minSpacing * 0.022;
             var hatchWidth = showLineWeight
-                ? Math.max(hairline, Number((hairline * 1.15).toFixed(4)))
-                : hairline;
+                ? Math.max(0.045, Number(Math.min(byHair, bySpace).toFixed(4)))
+                : Math.max(0.035, Number(Math.min(hairline * 0.4, bySpace).toFixed(4)));
             parts.push("<defs><clipPath id=\"".concat(id, "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"").concat(d, "\"/></clipPath></defs><g clip-path=\"url(#").concat(id, ")\"><path fill=\"none\" stroke=\"").concat(color(paint(batch.color)), "\" ").concat(strokeAttrs(hatchWidth), " d=\"").concat(strokes.join(''), "\"/></g>"));
         }
         else if (d)
