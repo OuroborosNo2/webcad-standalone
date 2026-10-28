@@ -3,11 +3,20 @@ import { type ScenePdfColorProfile } from './AcApAciColorProfile';
 /** Force black pen / keep near-white fills — Align AutoCAD Plot monochrome.ctb. */
 export declare function forceMonochromeRgb(value: number): number;
 /**
- * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
- * *1.15: after portrait A4 fix, *0.95 + hairline floor collapsed CTB hierarchy
- * (outlines ≈ dims). Slightly reopen thick/thin gap vs COM mono.ctb.
+ * Approximate monochrome.ctb **pen** scale from source RGB (before mono paint).
+ *
+ * CAXA/精车等图实体线宽多为 Default/ByLayer（-3/-1）→ LineMaterial.linewidth
+ * 塌成同一档；COM Plot 仍靠 CTB「颜色→笔宽」拉开轮廓与尺寸细线。
+ * 此处仅作用于 stroke 层级，**禁止**用来冒充字重（P1.4）。
  */
-export declare function sceneStrokeWidthFromLineWidth(lineWidth: number | undefined, hairline: number): number;
+export declare function ctbLikePenScale(rgb: number): number;
+/**
+ * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
+ *
+ * When DXF lineweights collapse to Default, pass `color` so {@link ctbLikePenScale}
+ * reopens thick/thin gap vs COM mono.ctb (P1.1). Base *1.25 replaces prior *1.15.
+ */
+export declare function sceneStrokeWidthFromLineWidth(lineWidth: number | undefined, hairline: number, colorRgb?: number): number;
 export interface SceneBatchesToSvgOptions {
     /** Force black pen on white paper (near-white fills kept). */
     monochrome?: boolean;
