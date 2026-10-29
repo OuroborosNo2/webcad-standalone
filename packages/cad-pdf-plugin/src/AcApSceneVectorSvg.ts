@@ -21,18 +21,64 @@ export function forceMonochromeRgb(value: number): number {
 }
 
 /**
+ * Approximate monochrome.ctb **pen** scale from source RGB (before mono paint).
+ *
+ * CAXA/精车等图实体线宽多为 Default/ByLayer（-3/-1）→ LineMaterial.linewidth
+ * 塌成同一档；COM Plot 仍靠 CTB「颜色→笔宽」拉开轮廓与尺寸细线。
+ * 此处仅作用于 stroke 层级，**禁止**用来冒充字重（P1.4）。
+ */
+export function ctbLikePenScale(rgb: number): number {
+  const value = rgb & 0xffffff
+  const r = (value >> 16) & 0xff
+  const g = (value >> 8) & 0xff
+  const b = value & 0xff
+  // Yellow / bright dims (ACI 2…) → thin pen
+  if (r >= 180 && g >= 180 && b <= 100) return 0.55
+  // Cyan / green centerlines & marks
+  if (r <= 80 && g >= 180 && b >= 180) return 0.55
+  if (r <= 80 && g >= 180 && b <= 100) return 0.6
+  // ACI 30 orange body / outlines — thick, but P1.1 1.45 在精车 mono 偏「糊墨」
+  // （G9 残留）：略压到 1.28，仍明显粗于黄/青细笔。
+  if (r >= 200 && g >= 70 && g <= 190 && b <= 90) return 1.28
+  // Light gray (ACI 250-ish) contour
+  if (
+    Math.abs(r - g) <= 20 &&
+    Math.abs(g - b) <= 20 &&
+    r >= 170 &&
+    r <= 230
+  ) {
+    return 1.12
+  }
+  // Near-black / dark
+  if (r <= 40 && g <= 40 && b <= 40) return 1.18
+  // Mid gray
+  if (Math.abs(r - g) <= 25 && Math.abs(g - b) <= 25 && r >= 80 && r < 170) {
+    return 1
+  }
+  return 1
+}
+
+/**
  * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
- * *1.15: after portrait A4 fix, *0.95 + hairline floor collapsed CTB hierarchy
- * (outlines ≈ dims). Slightly reopen thick/thin gap vs COM mono.ctb.
+ *
+ * When DXF lineweights collapse to Default, pass `color` so {@link ctbLikePenScale}
+ * reopens thick/thin gap vs COM mono.ctb (P1.1). Base *1.10 替代 P1.1 的 *1.25，
+ * 减轻整体「糊墨」同时保留色→笔层级（G9 逼近；非字重）。
  */
 export function sceneStrokeWidthFromLineWidth(
   lineWidth: number | undefined,
-  hairline: number
+  hairline: number,
+  colorRgb?: number
 ): number {
-  if (lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)) {
-    return hairline
-  }
-  return Math.max(hairline, Number((lineWidth * 1.15).toFixed(4)))
+  const pen =
+    colorRgb == null ? 1 : ctbLikePenScale(colorRgb)
+  const raw =
+    lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)
+      ? hairline
+      : lineWidth
+  // Thin pens may sit slightly under the default hairline floor; outlines stay above.
+  const floor = pen < 0.85 ? Math.max(0.18, hairline * 0.65) : hairline
+  return Math.max(floor, Number((raw * 1.1 * pen).toFixed(4)))
 }
 
 export interface SceneBatchesToSvgOptions {
@@ -68,13 +114,13 @@ export function sceneBatchesToSvg(
     if (profile === 'autocad') return applyAutocadPaperColor(value)
     return value
   }
-  // Monochrome hairline floor for missing lineWidth; keep below outline mapping
-  // so thin dims do not match thick contours (0.45 collapsed hierarchy).
-  const hairline = options.strokeWidth ?? (options.monochrome ? 0.35 : 0.12)
+  // Monochrome hairline = missing-lineWidth floor for mid pens; thin CTB pens
+  // may go lower via sceneStrokeWidthFromLineWidth (not glyph/字重).
+  const hairline = options.strokeWidth ?? (options.monochrome ? 0.32 : 0.12)
   const showLineWeight = !!options.showLineWeight
-  const strokeFor = (lineWidth?: number) =>
+  const strokeFor = (lineWidth?: number, colorRgb?: number) =>
     showLineWeight
-      ? sceneStrokeWidthFromLineWidth(lineWidth, hairline)
+      ? sceneStrokeWidthFromLineWidth(lineWidth, hairline, colorRgb)
       : hairline
   // Without lineWeight, keep non-scaling stroke so zoom/viewBox does not thin pens.
   const strokeAttrs = (width: number) =>
@@ -175,10 +221,26 @@ export function sceneBatchesToSvg(
           }
         }
       }
-      // HATCH: slight thicken vs hairline; 2.2 made 精车剖面过重吞内部细节。
+      // HATCH (P1.2→G7 残留): patternLines carry geometry; stroke must stay a
+      // small fraction of spacing or mono export reads as 墨块.
+      // Cap by min line spacing (shader-local |offset|) so dense ANSI31 stays countable.
+      // P1.2 的 *0.18/*0.022 仍比 COM 深（精车 hatch dark≈0.081 vs COM≈0.047）；
+      // 再压到 *0.11/*0.014（floor 0.030）逼近 COM 斜线深浅。
+      let minSpacing = Infinity
+      for (const line of batch.hatchPattern.patternLines) {
+        const dashed = line.patternLength > 0 && line.dashLengths.length > 0
+        const spacing = dashed
+          ? Math.abs(line.offset[1])
+          : Math.hypot(...line.offset)
+        if (spacing > 1e-8 && spacing < minSpacing) minSpacing = spacing
+      }
+      if (!(minSpacing < Infinity)) minSpacing = hairline * 8
+      // mono hairline≈0.32；精车 ANSI31 spacing≈3.6 → ~0.035 更接近 COM 斜线
+      const byHair = hairline * 0.11
+      const bySpace = minSpacing * 0.014
       const hatchWidth = showLineWeight
-        ? Math.max(hairline, Number((hairline * 1.5).toFixed(4)))
-        : hairline
+        ? Math.max(0.03, Number(Math.min(byHair, bySpace).toFixed(4)))
+        : Math.max(0.028, Number(Math.min(hairline * 0.28, bySpace).toFixed(4)))
       parts.push(
         `<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})"><path fill="none" stroke="${color(paint(batch.color))}" ${strokeAttrs(hatchWidth)} d="${strokes.join('')}"/></g>`
       )
@@ -223,7 +285,7 @@ export function sceneBatchesToSvg(
       if (guard >= 100000) throw new Error('Excessive line pattern complexity')
     }
     if (d) {
-      const width = strokeFor(batch.lineWidth)
+      const width = strokeFor(batch.lineWidth, batch.color)
       parts.push(
         `<path fill="none" stroke="${color(paint(batch.color))}" ${strokeAttrs(width)} d="${d}"/>`
       )

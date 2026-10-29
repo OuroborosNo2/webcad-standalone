@@ -51,15 +51,60 @@ export function forceMonochromeRgb(value) {
     return 0x000000;
 }
 /**
- * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
- * *1.15: after portrait A4 fix, *0.95 + hairline floor collapsed CTB hierarchy
- * (outlines ≈ dims). Slightly reopen thick/thin gap vs COM mono.ctb.
+ * Approximate monochrome.ctb **pen** scale from source RGB (before mono paint).
+ *
+ * CAXA/精车等图实体线宽多为 Default/ByLayer（-3/-1）→ LineMaterial.linewidth
+ * 塌成同一档；COM Plot 仍靠 CTB「颜色→笔宽」拉开轮廓与尺寸细线。
+ * 此处仅作用于 stroke 层级，**禁止**用来冒充字重（P1.4）。
  */
-export function sceneStrokeWidthFromLineWidth(lineWidth, hairline) {
-    if (lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)) {
-        return hairline;
+export function ctbLikePenScale(rgb) {
+    var value = rgb & 0xffffff;
+    var r = (value >> 16) & 0xff;
+    var g = (value >> 8) & 0xff;
+    var b = value & 0xff;
+    // Yellow / bright dims (ACI 2…) → thin pen
+    if (r >= 180 && g >= 180 && b <= 100)
+        return 0.55;
+    // Cyan / green centerlines & marks
+    if (r <= 80 && g >= 180 && b >= 180)
+        return 0.55;
+    if (r <= 80 && g >= 180 && b <= 100)
+        return 0.6;
+    // ACI 30 orange body / outlines — thick, but P1.1 1.45 在精车 mono 偏「糊墨」
+    // （G9 残留）：略压到 1.28，仍明显粗于黄/青细笔。
+    if (r >= 200 && g >= 70 && g <= 190 && b <= 90)
+        return 1.28;
+    // Light gray (ACI 250-ish) contour
+    if (Math.abs(r - g) <= 20 &&
+        Math.abs(g - b) <= 20 &&
+        r >= 170 &&
+        r <= 230) {
+        return 1.12;
     }
-    return Math.max(hairline, Number((lineWidth * 1.15).toFixed(4)));
+    // Near-black / dark
+    if (r <= 40 && g <= 40 && b <= 40)
+        return 1.18;
+    // Mid gray
+    if (Math.abs(r - g) <= 25 && Math.abs(g - b) <= 25 && r >= 80 && r < 170) {
+        return 1;
+    }
+    return 1;
+}
+/**
+ * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
+ *
+ * When DXF lineweights collapse to Default, pass `color` so {@link ctbLikePenScale}
+ * reopens thick/thin gap vs COM mono.ctb (P1.1). Base *1.10 替代 P1.1 的 *1.25，
+ * 减轻整体「糊墨」同时保留色→笔层级（G9 逼近；非字重）。
+ */
+export function sceneStrokeWidthFromLineWidth(lineWidth, hairline, colorRgb) {
+    var pen = colorRgb == null ? 1 : ctbLikePenScale(colorRgb);
+    var raw = lineWidth == null || !(lineWidth > 0) || !Number.isFinite(lineWidth)
+        ? hairline
+        : lineWidth;
+    // Thin pens may sit slightly under the default hairline floor; outlines stay above.
+    var floor = pen < 0.85 ? Math.max(0.18, hairline * 0.65) : hairline;
+    return Math.max(floor, Number((raw * 1.1 * pen).toFixed(4)));
 }
 /** Pure vector output from the same glyph geometry that was rendered on screen.
  * Text is deliberately outlined: no embedded-font relayout, whitespace loss,
@@ -77,13 +122,13 @@ export function sceneBatchesToSvg(lines, meshes, options) {
             return applyAutocadPaperColor(value);
         return value;
     };
-    // Monochrome hairline floor for missing lineWidth; keep below outline mapping
-    // so thin dims do not match thick contours (0.45 collapsed hierarchy).
-    var hairline = (_d = options.strokeWidth) !== null && _d !== void 0 ? _d : (options.monochrome ? 0.35 : 0.12);
+    // Monochrome hairline = missing-lineWidth floor for mid pens; thin CTB pens
+    // may go lower via sceneStrokeWidthFromLineWidth (not glyph/字重).
+    var hairline = (_d = options.strokeWidth) !== null && _d !== void 0 ? _d : (options.monochrome ? 0.32 : 0.12);
     var showLineWeight = !!options.showLineWeight;
-    var strokeFor = function (lineWidth) {
+    var strokeFor = function (lineWidth, colorRgb) {
         return showLineWeight
-            ? sceneStrokeWidthFromLineWidth(lineWidth, hairline)
+            ? sceneStrokeWidthFromLineWidth(lineWidth, hairline, colorRgb)
             : hairline;
     };
     // Without lineWeight, keep non-scaling stroke so zoom/viewBox does not thin pens.
@@ -104,7 +149,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
     };
     var parts = [];
     var _loop_1 = function (batch) {
-        var e_3, _k, e_4, _l;
+        var e_3, _k, e_4, _l, e_5, _m;
         if (batch.gradientFill)
             throw new Error('Gradient fill is not supported by scene vector PDF');
         var ids = (_e = batch.indices) !== null && _e !== void 0 ? _e : Array.from({ length: batch.positions.length / 3 }, function (_, i) { return i; });
@@ -112,7 +157,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
             try {
                 for (var ids_1 = (e_3 = void 0, __values(ids)), ids_1_1 = ids_1.next(); !ids_1_1.done; ids_1_1 = ids_1.next()) {
                     var i = ids_1_1.value;
-                    var _m = __read(point(batch, i), 2), x = _m[0], y = _m[1];
+                    var _o = __read(point(batch, i), 2), x = _o[0], y = _o[1];
                     parts.push("<circle cx=\"".concat(x, "\" cy=\"").concat(y, "\" r=\"0.08\" fill=\"").concat(color(paint(batch.color)), "\"/>"));
                 }
             }
@@ -137,7 +182,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
             var points = Array.from(ids, function (i) { return point(batch, i); });
             var rotation = batch.hatchPattern.patternAngle;
             var _loop_3 = function (line) {
-                var e_5, _q;
+                var e_6, _t;
                 var angle = line.angle + rotation;
                 var dx = Math.cos(angle), dy = Math.sin(angle);
                 var bx = line.base[0] * Math.cos(rotation) -
@@ -181,8 +226,8 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                     for (var j = start; j <= end; j++) {
                         var x = shift + j * line.patternLength;
                         try {
-                            for (var _r = (e_5 = void 0, __values(line.dashLengths)), _s = _r.next(); !_s.done; _s = _r.next()) {
-                                var dash = _s.value;
+                            for (var _u = (e_6 = void 0, __values(line.dashLengths)), _v = _u.next(); !_v.done; _v = _u.next()) {
+                                var dash = _v.value;
                                 if (dash >= 0) {
                                     var a = Math.max(xmin, x), b = Math.min(xmax, x + Math.max(dash, 0.08));
                                     if (b > a)
@@ -191,33 +236,61 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                                 x += Math.abs(dash);
                             }
                         }
-                        catch (e_5_1) { e_5 = { error: e_5_1 }; }
+                        catch (e_6_1) { e_6 = { error: e_6_1 }; }
                         finally {
                             try {
-                                if (_s && !_s.done && (_q = _r.return)) _q.call(_r);
+                                if (_v && !_v.done && (_t = _u.return)) _t.call(_u);
                             }
-                            finally { if (e_5) throw e_5.error; }
+                            finally { if (e_6) throw e_6.error; }
                         }
                     }
                 }
             };
             try {
-                for (var _o = (e_4 = void 0, __values(batch.hatchPattern.patternLines)), _p = _o.next(); !_p.done; _p = _o.next()) {
-                    var line = _p.value;
+                for (var _p = (e_4 = void 0, __values(batch.hatchPattern.patternLines)), _q = _p.next(); !_q.done; _q = _p.next()) {
+                    var line = _q.value;
                     _loop_3(line);
                 }
             }
             catch (e_4_1) { e_4 = { error: e_4_1 }; }
             finally {
                 try {
-                    if (_p && !_p.done && (_l = _o.return)) _l.call(_o);
+                    if (_q && !_q.done && (_l = _p.return)) _l.call(_p);
                 }
                 finally { if (e_4) throw e_4.error; }
             }
-            // HATCH: slight thicken vs hairline; 2.2 made 精车剖面过重吞内部细节。
+            // HATCH (P1.2→G7 残留): patternLines carry geometry; stroke must stay a
+            // small fraction of spacing or mono export reads as 墨块.
+            // Cap by min line spacing (shader-local |offset|) so dense ANSI31 stays countable.
+            // P1.2 的 *0.18/*0.022 仍比 COM 深（精车 hatch dark≈0.081 vs COM≈0.047）；
+            // 再压到 *0.11/*0.014（floor 0.030）逼近 COM 斜线深浅。
+            var minSpacing = Infinity;
+            try {
+                for (var _r = (e_5 = void 0, __values(batch.hatchPattern.patternLines)), _s = _r.next(); !_s.done; _s = _r.next()) {
+                    var line = _s.value;
+                    var dashed = line.patternLength > 0 && line.dashLengths.length > 0;
+                    var spacing = dashed
+                        ? Math.abs(line.offset[1])
+                        : Math.hypot.apply(Math, __spreadArray([], __read(line.offset), false));
+                    if (spacing > 1e-8 && spacing < minSpacing)
+                        minSpacing = spacing;
+                }
+            }
+            catch (e_5_1) { e_5 = { error: e_5_1 }; }
+            finally {
+                try {
+                    if (_s && !_s.done && (_m = _r.return)) _m.call(_r);
+                }
+                finally { if (e_5) throw e_5.error; }
+            }
+            if (!(minSpacing < Infinity))
+                minSpacing = hairline * 8;
+            // mono hairline≈0.32；精车 ANSI31 spacing≈3.6 → ~0.035 更接近 COM 斜线
+            var byHair = hairline * 0.11;
+            var bySpace = minSpacing * 0.014;
             var hatchWidth = showLineWeight
-                ? Math.max(hairline, Number((hairline * 1.5).toFixed(4)))
-                : hairline;
+                ? Math.max(0.03, Number(Math.min(byHair, bySpace).toFixed(4)))
+                : Math.max(0.028, Number(Math.min(hairline * 0.28, bySpace).toFixed(4)));
             parts.push("<defs><clipPath id=\"".concat(id, "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"").concat(d, "\"/></clipPath></defs><g clip-path=\"url(#").concat(id, ")\"><path fill=\"none\" stroke=\"").concat(color(paint(batch.color)), "\" ").concat(strokeAttrs(hatchWidth), " d=\"").concat(strokes.join(''), "\"/></g>"));
         }
         else if (d)
@@ -274,7 +347,7 @@ export function sceneBatchesToSvg(lines, meshes, options) {
             _loop_4(i);
         }
         if (d) {
-            var width = strokeFor(batch.lineWidth);
+            var width = strokeFor(batch.lineWidth, batch.color);
             parts.push("<path fill=\"none\" stroke=\"".concat(color(paint(batch.color)), "\" ").concat(strokeAttrs(width), " d=\"").concat(d, "\"/>"));
         }
     };

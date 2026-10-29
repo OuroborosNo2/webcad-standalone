@@ -1,4 +1,8 @@
-import { sceneBatchesToSvg } from '../src/AcApSceneVectorSvg'
+import {
+  ctbLikePenScale,
+  sceneBatchesToSvg,
+  sceneStrokeWidthFromLineWidth
+} from '../src/AcApSceneVectorSvg'
 import type { AcExLineBatch, AcExMeshBatch } from '@mlightcad/cad-html-plugin'
 
 const line = (overrides: Partial<AcExLineBatch> = {}): AcExLineBatch => ({
@@ -32,7 +36,8 @@ test('monochrome forces coloured strokes to black and keeps near-white', () => {
   expect(svg).toContain('stroke="#000000"')
   expect(svg).not.toContain('stroke="#ff0000"')
   expect(svg).toContain('fill="#ffffff"')
-  expect(svg).toContain('stroke-width="0.35"')
+  // default mono hairline floor (no showLineWeight)
+  expect(svg).toContain('stroke-width="0.32"')
   expect(svg).toContain('vector-effect="non-scaling-stroke"')
 })
 
@@ -58,9 +63,10 @@ test('raw colorProfile keeps near-white strokes unchanged', () => {
 test('showLineWeight maps batch.lineWidth to distinct scalable strokes', () => {
   const svg = sceneBatchesToSvg(
     [
-      line({ lineWidth: 1 }),
+      // neutral gray → pen≈1; 1 * 1.1 * 1
+      line({ lineWidth: 1, color: 0x808080 }),
       line({
-        color: 0x00ff00,
+        color: 0x808080,
         offset: [0, 5, 0],
         lineWidth: 3.1
       })
@@ -68,9 +74,18 @@ test('showLineWeight maps batch.lineWidth to distinct scalable strokes', () => {
     [],
     { showLineWeight: true, monochrome: true }
   )
-  expect(svg).toContain('stroke-width="1.15"')
-  expect(svg).toContain('stroke-width="3.565"')
+  expect(svg).toContain('stroke-width="1.1"')
+  expect(svg).toContain('stroke-width="3.41"')
   expect(svg).not.toContain('vector-effect="non-scaling-stroke"')
+})
+
+test('ctbLikePenScale thins yellow dims and thickens ACI30 orange outlines', () => {
+  expect(ctbLikePenScale(0xffff00)).toBeLessThan(0.7)
+  expect(ctbLikePenScale(0xff7f00)).toBeGreaterThan(1.2)
+  const hair = 0.32
+  const dim = sceneStrokeWidthFromLineWidth(1, hair, 0xffff00)
+  const outline = sceneStrokeWidthFromLineWidth(1, hair, 0xff7f00)
+  expect(outline / dim).toBeGreaterThan(2)
 })
 
 test('keeps centerline gaps instead of converting them to continuous lines', () => {
@@ -111,7 +126,7 @@ test('materializes a hatch as clipped vector strokes, never solid fill', () => {
   expect(svg).not.toContain('<path fill="#000000"')
 })
 
-test('showLineWeight thickens hatch strokes relative to monochrome hairline', () => {
+test('showLineWeight keeps hatch below outline pens', () => {
   const svg = sceneBatchesToSvg(
     [],
     [
@@ -132,8 +147,8 @@ test('showLineWeight thickens hatch strokes relative to monochrome hairline', ()
     ],
     { showLineWeight: true, monochrome: true }
   )
-  // hairline 0.35 * 1.5 = 0.525
-  expect(svg).toContain('stroke-width="0.525"')
+  // spacing=2 → min(hairline*0.11, 2*0.014)=min(0.0352,0.028)=0.028 → floor 0.030
+  expect(svg).toContain('stroke-width="0.03"')
   expect(svg).toContain('clip-path="url(#hatch-0)"')
   expect(svg).not.toContain('vector-effect="non-scaling-stroke"')
 })
