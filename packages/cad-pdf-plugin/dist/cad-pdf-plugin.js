@@ -12744,11 +12744,11 @@ function O9(n) {
 }
 function R9(n) {
   const t = n & 16777215, e = t >> 16 & 255, r = t >> 8 & 255, i = t & 255;
-  return e >= 180 && r >= 180 && i <= 100 || e <= 80 && r >= 180 && i >= 180 ? 0.55 : e <= 80 && r >= 180 && i <= 100 ? 0.6 : e >= 200 && r >= 70 && r <= 190 && i <= 90 ? 1.45 : Math.abs(e - r) <= 20 && Math.abs(r - i) <= 20 && e >= 170 && e <= 230 ? 1.25 : e <= 40 && r <= 40 && i <= 40 ? 1.3 : Math.abs(e - r) <= 25 && Math.abs(r - i) <= 25 && e >= 80 && e < 170 ? 1.05 : 1;
+  return e >= 180 && r >= 180 && i <= 100 || e <= 80 && r >= 180 && i >= 180 ? 0.55 : e <= 80 && r >= 180 && i <= 100 ? 0.6 : e >= 200 && r >= 70 && r <= 190 && i <= 90 ? 1.28 : Math.abs(e - r) <= 20 && Math.abs(r - i) <= 20 && e >= 170 && e <= 230 ? 1.12 : e <= 40 && r <= 40 && i <= 40 ? 1.18 : (Math.abs(e - r) <= 25 && Math.abs(r - i) <= 25 && e >= 80 && e < 170, 1);
 }
 function D9(n, t, e) {
   const r = e == null ? 1 : R9(e), i = n == null || !(n > 0) || !Number.isFinite(n) ? t : n, s = r < 0.85 ? Math.max(0.18, t * 0.65) : t;
-  return Math.max(s, Number((i * 1.25 * r).toFixed(4)));
+  return Math.max(s, Number((i * 1.1 * r).toFixed(4)));
 }
 function H9(n, t, e = {}) {
   var y, v;
@@ -12812,7 +12812,7 @@ function H9(n, t, e = {}) {
         Z > 1e-8 && Z < L && (L = Z);
       }
       L < 1 / 0 || (L = s * 8);
-      const j = s * 0.18, U = L * 0.022, k = A ? Math.max(0.045, Number(Math.min(j, U).toFixed(4))) : Math.max(0.035, Number(Math.min(s * 0.4, U).toFixed(4)));
+      const j = s * 0.11, U = L * 0.014, k = A ? Math.max(0.03, Number(Math.min(j, U).toFixed(4))) : Math.max(0.028, Number(Math.min(s * 0.28, U).toFixed(4)));
       m.push(
         `<defs><clipPath id="${F}" clipPathUnits="userSpaceOnUse"><path d="${x}"/></clipPath></defs><g clip-path="url(#${F})"><path fill="none" stroke="${Lw(i(b.color))}" ${o(k)} d="${T.join("")}"/></g>`
       );

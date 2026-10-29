@@ -14,7 +14,8 @@ export declare function ctbLikePenScale(rgb: number): number;
  * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
  *
  * When DXF lineweights collapse to Default, pass `color` so {@link ctbLikePenScale}
- * reopens thick/thin gap vs COM mono.ctb (P1.1). Base *1.25 replaces prior *1.15.
+ * reopens thick/thin gap vs COM mono.ctb (P1.1). Base *1.10 替代 P1.1 的 *1.25，
+ * 减轻整体「糊墨」同时保留色→笔层级（G9 逼近；非字重）。
  */
 export declare function sceneStrokeWidthFromLineWidth(lineWidth: number | undefined, hairline: number, colorRgb?: number): number;
 export interface SceneBatchesToSvgOptions {

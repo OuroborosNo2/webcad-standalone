@@ -70,22 +70,23 @@ export function ctbLikePenScale(rgb) {
         return 0.55;
     if (r <= 80 && g >= 180 && b <= 100)
         return 0.6;
-    // ACI 30 orange body / outlines — thick
+    // ACI 30 orange body / outlines — thick, but P1.1 1.45 在精车 mono 偏「糊墨」
+    // （G9 残留）：略压到 1.28，仍明显粗于黄/青细笔。
     if (r >= 200 && g >= 70 && g <= 190 && b <= 90)
-        return 1.45;
+        return 1.28;
     // Light gray (ACI 250-ish) contour
     if (Math.abs(r - g) <= 20 &&
         Math.abs(g - b) <= 20 &&
         r >= 170 &&
         r <= 230) {
-        return 1.25;
+        return 1.12;
     }
     // Near-black / dark
     if (r <= 40 && g <= 40 && b <= 40)
-        return 1.3;
+        return 1.18;
     // Mid gray
     if (Math.abs(r - g) <= 25 && Math.abs(g - b) <= 25 && r >= 80 && r < 170) {
-        return 1.05;
+        return 1;
     }
     return 1;
 }
@@ -93,7 +94,8 @@ export function ctbLikePenScale(rgb) {
  * LineMaterial.linewidth is CAD hundredths-of-mm / 40.
  *
  * When DXF lineweights collapse to Default, pass `color` so {@link ctbLikePenScale}
- * reopens thick/thin gap vs COM mono.ctb (P1.1). Base *1.25 replaces prior *1.15.
+ * reopens thick/thin gap vs COM mono.ctb (P1.1). Base *1.10 替代 P1.1 的 *1.25，
+ * 减轻整体「糊墨」同时保留色→笔层级（G9 逼近；非字重）。
  */
 export function sceneStrokeWidthFromLineWidth(lineWidth, hairline, colorRgb) {
     var pen = colorRgb == null ? 1 : ctbLikePenScale(colorRgb);
@@ -102,7 +104,7 @@ export function sceneStrokeWidthFromLineWidth(lineWidth, hairline, colorRgb) {
         : lineWidth;
     // Thin pens may sit slightly under the default hairline floor; outlines stay above.
     var floor = pen < 0.85 ? Math.max(0.18, hairline * 0.65) : hairline;
-    return Math.max(floor, Number((raw * 1.25 * pen).toFixed(4)));
+    return Math.max(floor, Number((raw * 1.1 * pen).toFixed(4)));
 }
 /** Pure vector output from the same glyph geometry that was rendered on screen.
  * Text is deliberately outlined: no embedded-font relayout, whitespace loss,
@@ -257,9 +259,11 @@ export function sceneBatchesToSvg(lines, meshes, options) {
                 }
                 finally { if (e_4) throw e_4.error; }
             }
-            // HATCH (P1.2): patternLines carry geometry; stroke must stay a small
-            // fraction of spacing or mono export reads as 墨块 (P1.1 *1.15 ≥ hairline).
+            // HATCH (P1.2→G7 残留): patternLines carry geometry; stroke must stay a
+            // small fraction of spacing or mono export reads as 墨块.
             // Cap by min line spacing (shader-local |offset|) so dense ANSI31 stays countable.
+            // P1.2 的 *0.18/*0.022 仍比 COM 深（精车 hatch dark≈0.081 vs COM≈0.047）；
+            // 再压到 *0.11/*0.014（floor 0.030）逼近 COM 斜线深浅。
             var minSpacing = Infinity;
             try {
                 for (var _r = (e_5 = void 0, __values(batch.hatchPattern.patternLines)), _s = _r.next(); !_s.done; _s = _r.next()) {
@@ -281,12 +285,12 @@ export function sceneBatchesToSvg(lines, meshes, options) {
             }
             if (!(minSpacing < Infinity))
                 minSpacing = hairline * 8;
-            // mono hairline≈0.32；精车 ANSI31 spacing≈3.6 → ~0.05–0.07 才接近 COM 可数清
-            var byHair = hairline * 0.18;
-            var bySpace = minSpacing * 0.022;
+            // mono hairline≈0.32；精车 ANSI31 spacing≈3.6 → ~0.035 更接近 COM 斜线
+            var byHair = hairline * 0.11;
+            var bySpace = minSpacing * 0.014;
             var hatchWidth = showLineWeight
-                ? Math.max(0.045, Number(Math.min(byHair, bySpace).toFixed(4)))
-                : Math.max(0.035, Number(Math.min(hairline * 0.4, bySpace).toFixed(4)));
+                ? Math.max(0.03, Number(Math.min(byHair, bySpace).toFixed(4)))
+                : Math.max(0.028, Number(Math.min(hairline * 0.28, bySpace).toFixed(4)));
             parts.push("<defs><clipPath id=\"".concat(id, "\" clipPathUnits=\"userSpaceOnUse\"><path d=\"").concat(d, "\"/></clipPath></defs><g clip-path=\"url(#").concat(id, ")\"><path fill=\"none\" stroke=\"").concat(color(paint(batch.color)), "\" ").concat(strokeAttrs(hatchWidth), " d=\"").concat(strokes.join(''), "\"/></g>"));
         }
         else if (d)

@@ -63,7 +63,7 @@ test('raw colorProfile keeps near-white strokes unchanged', () => {
 test('showLineWeight maps batch.lineWidth to distinct scalable strokes', () => {
   const svg = sceneBatchesToSvg(
     [
-      // neutral gray → pen≈1.05; 1 * 1.25 * 1.05
+      // neutral gray → pen≈1; 1 * 1.1 * 1
       line({ lineWidth: 1, color: 0x808080 }),
       line({
         color: 0x808080,
@@ -74,14 +74,14 @@ test('showLineWeight maps batch.lineWidth to distinct scalable strokes', () => {
     [],
     { showLineWeight: true, monochrome: true }
   )
-  expect(svg).toContain('stroke-width="1.3125"')
-  expect(svg).toContain('stroke-width="4.0688"')
+  expect(svg).toContain('stroke-width="1.1"')
+  expect(svg).toContain('stroke-width="3.41"')
   expect(svg).not.toContain('vector-effect="non-scaling-stroke"')
 })
 
 test('ctbLikePenScale thins yellow dims and thickens ACI30 orange outlines', () => {
   expect(ctbLikePenScale(0xffff00)).toBeLessThan(0.7)
-  expect(ctbLikePenScale(0xff7f00)).toBeGreaterThan(1.3)
+  expect(ctbLikePenScale(0xff7f00)).toBeGreaterThan(1.2)
   const hair = 0.32
   const dim = sceneStrokeWidthFromLineWidth(1, hair, 0xffff00)
   const outline = sceneStrokeWidthFromLineWidth(1, hair, 0xff7f00)
@@ -147,8 +147,8 @@ test('showLineWeight keeps hatch below outline pens', () => {
     ],
     { showLineWeight: true, monochrome: true }
   )
-  // spacing=2 → min(hairline*0.18, 2*0.022)=min(0.0576,0.044)=0.045 floor (P1.2)
-  expect(svg).toContain('stroke-width="0.045"')
+  // spacing=2 → min(hairline*0.11, 2*0.014)=min(0.0352,0.028)=0.028 → floor 0.030
+  expect(svg).toContain('stroke-width="0.03"')
   expect(svg).toContain('clip-path="url(#hatch-0)"')
   expect(svg).not.toContain('vector-effect="non-scaling-stroke"')
 })
