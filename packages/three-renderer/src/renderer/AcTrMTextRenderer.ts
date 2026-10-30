@@ -23,6 +23,11 @@ import {
 } from '../util/AcTrLegacyCjkTracking'
 import { AcTrSubEntityTraitsUtil } from '../util'
 import {
+  canFitPlainCjkToAuthoredWidth,
+  fitPlainCjkToAuthoredWidth,
+  plainCjkFrameFitProbe
+} from '../util/AcTrPlainCjkFrameFit'
+import {
   cadFormattedPaddingProbe,
   fitCadFormattedPadding,
   hasLeadingCadNumberWhitespace,
@@ -216,6 +221,17 @@ export class AcTrMTextRenderer {
         mtextContent,
         measured.createLayoutData().chars
       )
+    } else if (canFitPlainCjkToAuthoredWidth(mtextContent)) {
+      const probe = plainCjkFrameFitProbe(mtextContent)!
+      const measured = await this._renderer.asyncRenderMText(
+        probe,
+        textStyle,
+        colorSettings
+      )
+      mtextContent = fitPlainCjkToAuthoredWidth(
+        mtextContent,
+        measured.createLayoutData().chars
+      )
     } else if (isUnbrokenCadIdentifier(mtextContent)) {
       const measured = await this._renderer.asyncRenderMText(
         { ...mtextContent, width: Infinity },
@@ -289,6 +305,17 @@ export class AcTrMTextRenderer {
         colorSettings
       )
       mtextContent = fitTrailingCadPunctuation(
+        mtextContent,
+        measured.createLayoutData().chars
+      )
+    } else if (canFitPlainCjkToAuthoredWidth(mtextContent)) {
+      const probe = plainCjkFrameFitProbe(mtextContent)!
+      const measured = this._renderer.syncRenderMText(
+        probe,
+        textStyle,
+        colorSettings
+      )
+      mtextContent = fitPlainCjkToAuthoredWidth(
         mtextContent,
         measured.createLayoutData().chars
       )

@@ -42,3 +42,29 @@ export function nativeTextBaselineOffset(
     ? data.height * 0.5
     : 0
 }
+
+/**
+ * Mesh Top* MTEXT hangs from the attachment with a tight TT glyph box, so
+ * table rows (加工要求 `\pxql`) read higher than COM Plot's SHX/Plot face.
+ * Nudge the display root downward by a fraction of height. Does not apply to
+ * native TEXT (drawingDirection=4) or SHX strokes. Factor is display-only.
+ */
+export const MESH_MTEXT_TOP_ATTACHMENT_NUDGE = 0.18
+
+export function meshMTextTopAttachmentOffset(
+  data: MTextData,
+  isShx: boolean
+): number {
+  const ap = data.attachmentPoint ?? 1
+  if (
+    isShx ||
+    !(data.height > 0) ||
+    !Number.isFinite(data.height) ||
+    (data.rotation ?? 0) !== 0 ||
+    ![1, 2, 3].includes(ap) ||
+    data.drawingDirection === 4 ||
+    (data.drawingDirection != null && ![1, 5].includes(data.drawingDirection))
+  )
+    return 0
+  return data.height * MESH_MTEXT_TOP_ATTACHMENT_NUDGE
+}

@@ -11,6 +11,7 @@ import { resolveMTextRenderRoot } from '../util/AcTrObjectUserData'
 import {
   chineseLabelDisplayStyle,
   hasStrokeGlyphs,
+  meshMTextTopAttachmentOffset,
   nativeTextBaselineOffset
 } from '../util/AcTrTextBaseline'
 import { AcTrGlyphEntity } from './AcTrGlyphEntity'
@@ -66,11 +67,13 @@ export class AcTrMText extends AcTrGlyphEntity {
   private applyNativeTextBaseline(rendered: MTextObject): MTextObject {
     // Inspect actual glyphs, not the main-thread font cache: fonts loaded in
     // workers are absent from that cache. SHX strokes already use the DXF
-    // baseline; only mesh glyphs need the legacy half-cell display correction.
-    const offset = nativeTextBaselineOffset(
-      this._text as MTextData,
-      hasStrokeGlyphs(rendered)
-    )
+    // baseline; only mesh glyphs need the legacy half-cell display correction
+    // (native TEXT) and the Top* table-row nudge (MTEXT).
+    const isShx = hasStrokeGlyphs(rendered)
+    const data = this._text as MTextData
+    const offset =
+      nativeTextBaselineOffset(data, isShx) +
+      meshMTextTopAttachmentOffset(data, isShx)
     if (offset) {
       const root = resolveMTextRenderRoot(rendered)
       const rotation = this._text.rotation ?? 0
