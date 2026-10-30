@@ -1454,6 +1454,9 @@ export class AcApDocManager {
       options?.progressiveRendering ?? false
     )
     this.curView.clear()
+    // Hold missing-layer entities as pending until open completes; orphans are
+    // released in onAfterOpenDocument (P1.7 / G2 缺层假缺失).
+    ;(this.curView as AcTrView2d).beginDocumentOpen()
     // OPENPROF: start stage timings before db.read / entity flush.
     this._openFileProfiler.begin(this.context.doc.database)
   }
@@ -1563,10 +1566,49 @@ export class AcApDocManager {
       ;(this.curView as AcTrView2d).markLayoutAsInitialized(db.currentSpaceId)
       // OPENPROF: db.read is done; wait for batchConvert to drain, then print.
       this._openFileProfiler.markReadCompleteAndScheduleReport(view)
+      // After in-flight convert idles, materialize layers that never arrived so
+      // pending INSERT/实体 flush instead of staying forever invisible.
+      void this.releaseOrphanPendingAfterOpen(view)
     } else {
       this._openFileProfiler.cancel()
       ;(this.curView as AcTrView2d).endProgressiveOpenFit()
+      ;(this.curView as AcTrView2d).releaseOrphanPendingEntities()
       this.regen()
+    }
+  }
+
+  /**
+   * Waits for entity conversion to idle, then releases orphan pending entities
+   * whose layers never reached the scene (缺层假缺失). A second idle wait
+   * covers the convert pass started by the flush.
+   */
+  private async releaseOrphanPendingAfterOpen(view: AcTrView2d): Promise<void> {
+    const waitIdle = async () => {
+      await Promise.resolve()
+      if (!view.isProcessingEntities) return
+      await new Promise<void>(resolve => {
+        const poll = () => {
+          if (!view.isProcessingEntities) {
+            resolve()
+            return
+          }
+          setTimeout(poll, 16)
+        }
+        poll()
+      })
+    }
+    try {
+      await waitIdle()
+      const released = view.releaseOrphanPendingEntities()
+      if (released > 0) {
+        await waitIdle()
+      }
+    } catch (error) {
+      log.warn(
+        '[AcApDocManager] releaseOrphanPendingAfterOpen failed:',
+        error
+      )
+      view.releaseOrphanPendingEntities()
     }
   }
   /**

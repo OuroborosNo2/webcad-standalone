@@ -711,6 +711,12 @@ export declare class AcApDocManager {
      */
     protected onAfterOpenDocument(isSuccess: boolean, options?: AcApOpenDatabaseOptions): void;
     /**
+     * Waits for entity conversion to idle, then releases orphan pending entities
+     * whose layers never reached the scene (缺层假缺失). A second idle wait
+     * covers the convert pass started by the flush.
+     */
+    private releaseOrphanPendingAfterOpen;
+    /**
      * Checks whether EXTMIN/EXTMAX describe a real drawing area usable for
      * view framing.
      *

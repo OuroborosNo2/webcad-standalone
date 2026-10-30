@@ -149,8 +149,17 @@ export declare class AcTrView2d extends AcEdBaseView {
      * records reach the view. Keep those source entities until addLayer() has
      * created the corresponding scene layer instead of losing them after the
      * first failed conversion attempt.
+     *
+     * If the layer never arrives (DXF/DWG 缺层定义), {@link releaseOrphanPendingEntities}
+     * synthesizes a default layer so INSERT/几何不会永久假缺失（P1.7 / G2）。
      */
     private readonly _pendingEntitiesByLayer;
+    /**
+     * True while a document open is in flight (onBefore→onAfter release).
+     * During open, missing scene layers stay pending so late layerAppended can
+     * flush with the real layer record; after open, orphans are materialized.
+     */
+    private _documentOpenActive;
     /**
      * When true, entity conversion during document open yields cooperatively so
      * geometry paints incrementally while the open overlay is still visible.
@@ -282,6 +291,19 @@ export declare class AcTrView2d extends AcEdBaseView {
      * Disables progressive open framing after the final zoom-to-fit runs.
      */
     endProgressiveOpenFit(): void;
+    /**
+     * Marks the start of a document open so missing-layer entities stay pending
+     * until real layer-table records arrive (or open completes).
+     */
+    beginDocumentOpen(): void;
+    /**
+     * For layers that never reached the scene after open (or after interactive
+     * edits), create a default layer record / scene bucket and flush pending
+     * entities. Returns how many source entities were released for conversion.
+     *
+     * This is a pipeline capability fix (缺层假缺失), not a visual nudge.
+     */
+    releaseOrphanPendingEntities(): number;
     /**
      * Sets whether the view needs to be re-rendered.
      *
@@ -824,6 +846,13 @@ export declare class AcTrView2d extends AcEdBaseView {
     private entityLayerName;
     private queuePendingEntity;
     private flushPendingEntitiesForLayer;
+    private resolveDrawDatabase;
+    /**
+     * Ensures a scene layer exists for an orphan pending bucket, then flushes.
+     * Prefer syncing an existing DB record; otherwise synthesize a default layer
+     * (ACI-7 / Continuous) so conversion can proceed.
+     */
+    private materializeOrphanLayer;
     /**
      * Rebuilds block-reference child boxes and aligns aggregate {@link AcTrGroup.wcsBbox}
      * with their union before spatial-index registration.

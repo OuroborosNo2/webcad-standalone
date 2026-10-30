@@ -1,4 +1,6 @@
 import {
+  AcCmColor,
+  AcCmColorMethod,
   AcCmUiYieldGate,
   AcDbAttribute,
   AcDbBlockReference,
@@ -236,11 +238,20 @@ export class AcTrView2d extends AcEdBaseView {
    * records reach the view. Keep those source entities until addLayer() has
    * created the corresponding scene layer instead of losing them after the
    * first failed conversion attempt.
+   *
+   * If the layer never arrives (DXF/DWG 缺层定义), {@link releaseOrphanPendingEntities}
+   * synthesizes a default layer so INSERT/几何不会永久假缺失（P1.7 / G2）。
    */
   private readonly _pendingEntitiesByLayer = new Map<
     string,
     Map<AcDbObjectId, AcDbEntity>
   >()
+  /**
+   * True while a document open is in flight (onBefore→onAfter release).
+   * During open, missing scene layers stay pending so late layerAppended can
+   * flush with the real layer record; after open, orphans are materialized.
+   */
+  private _documentOpenActive = false
   /**
    * When true, entity conversion during document open yields cooperatively so
    * geometry paints incrementally while the open overlay is still visible.
@@ -697,6 +708,35 @@ export class AcTrView2d extends AcEdBaseView {
    */
   endProgressiveOpenFit() {
     this._progressiveOpenFit.end()
+  }
+
+  /**
+   * Marks the start of a document open so missing-layer entities stay pending
+   * until real layer-table records arrive (or open completes).
+   */
+  beginDocumentOpen(): void {
+    this._documentOpenActive = true
+  }
+
+  /**
+   * For layers that never reached the scene after open (or after interactive
+   * edits), create a default layer record / scene bucket and flush pending
+   * entities. Returns how many source entities were released for conversion.
+   *
+   * This is a pipeline capability fix (缺层假缺失), not a visual nudge.
+   */
+  releaseOrphanPendingEntities(): number {
+    if (this._pendingEntitiesByLayer.size === 0) {
+      this._documentOpenActive = false
+      return 0
+    }
+    let released = 0
+    const layerNames = [...this._pendingEntitiesByLayer.keys()]
+    for (const layerName of layerNames) {
+      released += this.materializeOrphanLayer(layerName)
+    }
+    this._documentOpenActive = false
+    return released
   }
 
   /**
@@ -2823,6 +2863,11 @@ export class AcTrView2d extends AcEdBaseView {
       this._pendingEntitiesByLayer.set(layerName, pending)
     }
     pending.set(entity.objectId, entity)
+    // After open, a layer absent from the table will never layerAppended —
+    // materialize immediately so interactive/API inserts are not lost.
+    if (!this._documentOpenActive) {
+      this.materializeOrphanLayer(layerName)
+    }
   }
 
   private flushPendingEntitiesForLayer(layerName: string): void {
@@ -2832,6 +2877,72 @@ export class AcTrView2d extends AcEdBaseView {
     }
     this._pendingEntitiesByLayer.delete(layerName)
     this.addEntity(Array.from(pending.values()))
+  }
+
+  private resolveDrawDatabase(): AcDbDatabase | undefined {
+    try {
+      return (
+        AcApDocManager.instance?.curDocument?.database ??
+        this._renderer.context.database
+      )
+    } catch {
+      return this._renderer.context.database
+    }
+  }
+
+  /**
+   * Ensures a scene layer exists for an orphan pending bucket, then flushes.
+   * Prefer syncing an existing DB record; otherwise synthesize a default layer
+   * (ACI-7 / Continuous) so conversion can proceed.
+   */
+  private materializeOrphanLayer(layerName: string): number {
+    const pending = this._pendingEntitiesByLayer.get(layerName)
+    const pendingCount = pending?.size ?? 0
+    if (pendingCount === 0) {
+      return 0
+    }
+    if (this._scene.layers.has(layerName)) {
+      this.flushPendingEntitiesForLayer(layerName)
+      return pendingCount
+    }
+    const db = this.resolveDrawDatabase()
+    const existing = db?.tables.layerTable.getAt(layerName)
+    if (existing) {
+      // DB has the layer but scene missed layerAppended — sync + flush.
+      this.addLayer(existing)
+      return pendingCount
+    }
+    if (db) {
+      db.tables.layerTable.add(
+        new AcDbLayerTableRecord({
+          name: layerName,
+          isOff: false,
+          isPlottable: true,
+          color: new AcCmColor(AcCmColorMethod.ByACI, 7),
+          linetype: 'Continuous'
+        })
+      )
+      // layerAppended → addLayer → flushPendingEntitiesForLayer
+      if (this._pendingEntitiesByLayer.has(layerName)) {
+        // Listener path missed (e.g. no AcApContext yet) — force scene + flush.
+        this._scene.addLayer({
+          name: layerName,
+          isFrozen: false,
+          isOff: false,
+          color: new AcCmColor(AcCmColorMethod.ByACI, 7)
+        })
+        this.flushPendingEntitiesForLayer(layerName)
+      }
+      return pendingCount
+    }
+    this._scene.addLayer({
+      name: layerName,
+      isFrozen: false,
+      isOff: false,
+      color: new AcCmColor(AcCmColorMethod.ByACI, 7)
+    })
+    this.flushPendingEntitiesForLayer(layerName)
+    return pendingCount
   }
 
   /**

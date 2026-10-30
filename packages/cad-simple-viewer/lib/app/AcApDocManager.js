@@ -1375,6 +1375,7 @@ var AcApDocManager = /** @class */ (function () {
             (_a = options === null || options === void 0 ? void 0 : options.progressiveRendering) !== null && _a !== void 0 ? _a : false;
         this._openFileProgress.setSeeThroughOverlay((_b = options === null || options === void 0 ? void 0 : options.progressiveRendering) !== null && _b !== void 0 ? _b : false);
         this.curView.clear();
+        this.curView.beginDocumentOpen();
         // OPENPROF: start stage timings before db.read / entity flush.
         this._openFileProfiler.begin(this.context.doc.database);
     };
@@ -1486,12 +1487,75 @@ var AcApDocManager = /** @class */ (function () {
             this.curView.markLayoutAsInitialized(db.currentSpaceId);
             // OPENPROF: db.read is done; wait for batchConvert to drain, then print.
             this._openFileProfiler.markReadCompleteAndScheduleReport(view);
+            // After in-flight convert idles, materialize layers that never arrived so
+            // pending INSERT/实体 flush instead of staying forever invisible.
+            void this.releaseOrphanPendingAfterOpen(view);
         }
         else {
             this._openFileProfiler.cancel();
             this.curView.endProgressiveOpenFit();
+            this.curView.releaseOrphanPendingEntities();
             this.regen();
         }
+    };
+    /**
+     * Waits for entity conversion to idle, then releases orphan pending entities
+     * whose layers never reached the scene (缺层假缺失). A second idle wait
+     * covers the convert pass started by the flush.
+     */
+    AcApDocManager.prototype.releaseOrphanPendingAfterOpen = function (view) {
+        return __awaiter(this, void 0, void 0, function () {
+            var waitIdle, released, error_3;
+            var _this = this;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        waitIdle = function () { return __awaiter(_this, void 0, void 0, function () {
+                            return __generator(this, function (_a) {
+                                switch (_a.label) {
+                                    case 0: return [4 /*yield*/, Promise.resolve()];
+                                    case 1:
+                                        _a.sent();
+                                        if (!view.isProcessingEntities)
+                                            return [2 /*return*/];
+                                        return [4 /*yield*/, new Promise(function (resolve) {
+                                                var poll = function () {
+                                                    if (!view.isProcessingEntities) {
+                                                        resolve();
+                                                        return;
+                                                    }
+                                                    setTimeout(poll, 16);
+                                                };
+                                                poll();
+                                            })];
+                                    case 2:
+                                        _a.sent();
+                                        return [2 /*return*/];
+                                }
+                            });
+                        }); };
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 5, , 6]);
+                        return [4 /*yield*/, waitIdle()];
+                    case 2:
+                        _a.sent();
+                        released = view.releaseOrphanPendingEntities();
+                        if (!(released > 0)) return [3 /*break*/, 4];
+                        return [4 /*yield*/, waitIdle()];
+                    case 3:
+                        _a.sent();
+                        _a.label = 4;
+                    case 4: return [3 /*break*/, 6];
+                    case 5:
+                        error_3 = _a.sent();
+                        log.warn('[AcApDocManager] releaseOrphanPendingAfterOpen failed:', error_3);
+                        view.releaseOrphanPendingEntities();
+                        return [3 /*break*/, 6];
+                    case 6: return [2 /*return*/];
+                }
+            });
+        });
     };
     /**
      * Checks whether EXTMIN/EXTMAX describe a real drawing area usable for
@@ -1707,7 +1771,7 @@ var AcApDocManager = /** @class */ (function () {
      */
     AcApDocManager.prototype.loadPlugins = function (pluginsConfig) {
         return __awaiter(this, void 0, void 0, function () {
-            var result, error_3, result, error_4;
+            var result, error_4, result, error_5;
             var _a;
             return __generator(this, function (_b) {
                 switch (_b.label) {
@@ -1730,8 +1794,8 @@ var AcApDocManager = /** @class */ (function () {
                         }
                         return [3 /*break*/, 4];
                     case 3:
-                        error_3 = _b.sent();
-                        log.error('[AcApDocManager] Error loading plugins from config:', error_3);
+                        error_4 = _b.sent();
+                        log.error('[AcApDocManager] Error loading plugins from config:', error_4);
                         return [3 /*break*/, 4];
                     case 4:
                         if (!pluginsConfig.fromFolder) return [3 /*break*/, 8];
@@ -1752,8 +1816,8 @@ var AcApDocManager = /** @class */ (function () {
                         }
                         return [3 /*break*/, 8];
                     case 7:
-                        error_4 = _b.sent();
-                        log.error('[AcApDocManager] Error loading plugins from folder:', error_4);
+                        error_5 = _b.sent();
+                        log.error('[AcApDocManager] Error loading plugins from folder:', error_5);
                         return [3 /*break*/, 8];
                     case 8: return [2 /*return*/];
                 }
