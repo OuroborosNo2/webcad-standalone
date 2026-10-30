@@ -60,17 +60,6 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
-var __values = (this && this.__values) || function(o) {
-    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
-    if (m) return m.call(o);
-    if (o && typeof o.length === "number") return {
-        next: function () {
-            if (o && i >= o.length) o = void 0;
-            return { value: o && o[i++], done: !o };
-        }
-    };
-    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
-};
 var __read = (this && this.__read) || function (o, n) {
     var m = typeof Symbol === "function" && o[Symbol.iterator];
     if (!m) return o;
@@ -96,7 +85,18 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
-import { AcCmUiYieldGate, AcDbAttribute, AcDbBlockReference, acdbHostApplicationServices, AcDbMText, AcDbRasterImage, AcDbRay, AcDbSysVarManager, AcDbTable, AcDbText, AcDbViewport, AcDbXline, AcGeBox2d, AcGePoint2d, log } from '@mlightcad/data-model';
+var __values = (this && this.__values) || function(o) {
+    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+    if (m) return m.call(o);
+    if (o && typeof o.length === "number") return {
+        next: function () {
+            if (o && i >= o.length) o = void 0;
+            return { value: o && o[i++], done: !o };
+        }
+    };
+    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+};
+import { AcCmColor, AcCmColorMethod, AcCmUiYieldGate, AcDbAttribute, AcDbBlockReference, acdbHostApplicationServices, AcDbLayerTableRecord, AcDbMText, AcDbRasterImage, AcDbRay, AcDbSysVarManager, AcDbTable, AcDbText, AcDbViewport, AcDbXline, AcGeBox2d, AcGePoint2d, log } from '@mlightcad/data-model';
 import { AcDbSystemVariables } from '@mlightcad/data-model';
 import { AcTrEntity, AcTrGlyphEntity, AcTrGroup, AcTrRenderer, AcTrViewportView } from '@mlightcad/three-renderer';
 import { AcTrMatrixUtil } from '@mlightcad/three-renderer';
@@ -259,8 +259,17 @@ var AcTrView2d = /** @class */ (function (_super) {
          * records reach the view. Keep those source entities until addLayer() has
          * created the corresponding scene layer instead of losing them after the
          * first failed conversion attempt.
+         *
+         * If the layer never arrives (DXF/DWG 缺层定义), {@link releaseOrphanPendingEntities}
+         * synthesizes a default layer so INSERT/几何不会永久假缺失（P1.7 / G2）。
          */
         _this._pendingEntitiesByLayer = new Map();
+        /**
+         * True while a document open is in flight (onBefore→onAfter release).
+         * During open, missing scene layers stay pending so late layerAppended can
+         * flush with the real layer record; after open, orphans are materialized.
+         */
+        _this._documentOpenActive = false;
         /**
          * When true, entity conversion during document open yields cooperatively so
          * geometry paints incrementally while the open overlay is still visible.
@@ -692,6 +701,44 @@ var AcTrView2d = /** @class */ (function (_super) {
     AcTrView2d.prototype.endProgressiveOpenFit = function () {
         this._progressiveOpenFit.end();
     };
+    /**
+     * Marks the start of a document open so missing-layer entities stay pending
+     * until real layer-table records arrive (or open completes).
+     */
+    AcTrView2d.prototype.beginDocumentOpen = function () {
+        this._documentOpenActive = true;
+    };
+    /**
+     * For layers that never reached the scene after open (or after interactive
+     * edits), create a default layer record / scene bucket and flush pending
+     * entities. Returns how many source entities were released for conversion.
+     *
+     * This is a pipeline capability fix (缺层假缺失), not a visual nudge.
+     */
+    AcTrView2d.prototype.releaseOrphanPendingEntities = function () {
+        var e_1, _a;
+        if (this._pendingEntitiesByLayer.size === 0) {
+            this._documentOpenActive = false;
+            return 0;
+        }
+        var released = 0;
+        var layerNames = __spreadArray([], __read(this._pendingEntitiesByLayer.keys()), false);
+        try {
+            for (var layerNames_1 = __values(layerNames), layerNames_1_1 = layerNames_1.next(); !layerNames_1_1.done; layerNames_1_1 = layerNames_1.next()) {
+                var layerName = layerNames_1_1.value;
+                released += this.materializeOrphanLayer(layerName);
+            }
+        }
+        catch (e_1_1) { e_1 = { error: e_1_1 }; }
+        finally {
+            try {
+                if (layerNames_1_1 && !layerNames_1_1.done && (_a = layerNames_1.return)) _a.call(layerNames_1);
+            }
+            finally { if (e_1) throw e_1.error; }
+        }
+        this._documentOpenActive = false;
+        return released;
+    };
     Object.defineProperty(AcTrView2d.prototype, "missedData", {
         /**
          * Gets information about missing data during rendering (fonts, images, xrefs).
@@ -792,7 +839,7 @@ var AcTrView2d = /** @class */ (function (_super) {
      * tracking attached for subsequent switches.
      */
     AcTrView2d.prototype.resyncForegroundLayersForBackground = function () {
-        var e_1, _a;
+        var e_2, _a;
         var _b;
         var database = this._renderer.context.database;
         if (!database)
@@ -805,12 +852,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                 }
             }
         }
-        catch (e_1_1) { e_1 = { error: e_1_1 }; }
+        catch (e_2_1) { e_2 = { error: e_2_1 }; }
         finally {
             try {
                 if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
             }
-            finally { if (e_1) throw e_1.error; }
+            finally { if (e_2) throw e_2.error; }
         }
     };
     AcTrView2d.prototype.isModelSpaceLayout = function (database) {
@@ -861,8 +908,8 @@ var AcTrView2d = /** @class */ (function (_super) {
      */
     AcTrView2d.prototype.addOverlayEntities = function (overlayDb) {
         return __awaiter(this, void 0, void 0, function () {
-            var layout, _a, _b, layer, previousDatabase, modelSpace, _c, _d, entity, threeEntity, error_1, e_2_1;
-            var e_3, _e, e_2, _f;
+            var layout, _a, _b, layer, previousDatabase, modelSpace, _c, _d, entity, threeEntity, error_1, e_3_1;
+            var e_4, _e, e_3, _f;
             return __generator(this, function (_g) {
                 switch (_g.label) {
                     case 0:
@@ -881,12 +928,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                                 });
                             }
                         }
-                        catch (e_3_1) { e_3 = { error: e_3_1 }; }
+                        catch (e_4_1) { e_4 = { error: e_4_1 }; }
                         finally {
                             try {
                                 if (_b && !_b.done && (_e = _a.return)) _e.call(_a);
                             }
-                            finally { if (e_3) throw e_3.error; }
+                            finally { if (e_4) throw e_4.error; }
                         }
                         previousDatabase = this._renderer.context.database;
                         this._renderer.context.database = overlayDb;
@@ -936,14 +983,14 @@ var AcTrView2d = /** @class */ (function (_super) {
                         return [3 /*break*/, 3];
                     case 8: return [3 /*break*/, 11];
                     case 9:
-                        e_2_1 = _g.sent();
-                        e_2 = { error: e_2_1 };
+                        e_3_1 = _g.sent();
+                        e_3 = { error: e_3_1 };
                         return [3 /*break*/, 11];
                     case 10:
                         try {
                             if (_d && !_d.done && (_f = _c.return)) _f.call(_c);
                         }
-                        finally { if (e_2) throw e_2.error; }
+                        finally { if (e_3) throw e_3.error; }
                         return [7 /*endfinally*/];
                     case 11: return [3 /*break*/, 13];
                     case 12:
@@ -1037,7 +1084,7 @@ var AcTrView2d = /** @class */ (function (_super) {
     AcTrView2d.prototype.ensureEntitiesConvertedForExport = function (options) {
         return __awaiter(this, void 0, void 0, function () {
             var includeInvisibleLayers, db, pending, _a, _b, _c, layoutBtrId, blockTableRecord;
-            var e_4, _d;
+            var e_5, _d;
             var _this = this;
             return __generator(this, function (_e) {
                 switch (_e.label) {
@@ -1055,12 +1102,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                                 pending.push.apply(pending, __spreadArray([], __read(this._entityDisplay.collectMissingEntitiesForExport(blockTableRecord, function (objectId) { return _this.hasEntity(objectId); }, includeInvisibleLayers)), false));
                             }
                         }
-                        catch (e_4_1) { e_4 = { error: e_4_1 }; }
+                        catch (e_5_1) { e_5 = { error: e_5_1 }; }
                         finally {
                             try {
                                 if (_b && !_b.done && (_d = _a.return)) _d.call(_a);
                             }
-                            finally { if (e_4) throw e_4.error; }
+                            finally { if (e_5) throw e_5.error; }
                         }
                         if (pending.length === 0) {
                             return [2 /*return*/];
@@ -1431,7 +1478,7 @@ var AcTrView2d = /** @class */ (function (_super) {
      * don't have to land pixel-perfect on the viewport line to grab it.
      */
     AcTrView2d.prototype.pick = function (point, hitRadius, pickOneOnly) {
-        var e_5, _a;
+        var e_6, _a;
         if (point == null)
             point = this.curPos;
         var results = [];
@@ -1462,12 +1509,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                     }
                 }
             }
-            catch (e_5_1) { e_5 = { error: e_5_1 }; }
+            catch (e_6_1) { e_6 = { error: e_6_1 }; }
             finally {
                 try {
                     if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
                 }
-                finally { if (e_5) throw e_5.error; }
+                finally { if (e_6) throw e_6.error; }
             }
         }
         // 1) Resolve hits in the active layout. Skip the `AcDbViewport`
@@ -1510,7 +1557,7 @@ var AcTrView2d = /** @class */ (function (_super) {
      * paper-space pick.
      */
     AcTrView2d.prototype.pickThroughViewports = function (paperPoint, paperBox, viewports, results) {
-        var e_6, _a;
+        var e_7, _a;
         var modelLayout = this._scene.modelSpaceLayout;
         if (!modelLayout)
             return;
@@ -1545,12 +1592,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                 _loop_1(vpView);
             }
         }
-        catch (e_6_1) { e_6 = { error: e_6_1 }; }
+        catch (e_7_1) { e_7 = { error: e_7_1 }; }
         finally {
             try {
                 if (viewports_1_1 && !viewports_1_1.done && (_a = viewports_1.return)) _a.call(viewports_1);
             }
-            finally { if (e_6) throw e_6.error; }
+            finally { if (e_7) throw e_7.error; }
         }
     };
     /**
@@ -1588,7 +1635,7 @@ var AcTrView2d = /** @class */ (function (_super) {
      * @inheritdoc
      */
     AcTrView2d.prototype.updateLayer = function (layer, changes) {
-        var e_7, _a;
+        var e_8, _a;
         var touchedObjectIds = this._scene.updateLayer(this.toLayerInfo(layer)).touchedObjectIds;
         this.flushPendingEntitiesForLayer(layer.name);
         if (this._layerAppearance.layerStyleMayHaveChanged(changes)) {
@@ -1611,12 +1658,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                 this.applySessionHiddenObjectState(objectId);
             }
         }
-        catch (e_7_1) { e_7 = { error: e_7_1 }; }
+        catch (e_8_1) { e_8 = { error: e_8_1 }; }
         finally {
             try {
                 if (touchedObjectIds_1_1 && !touchedObjectIds_1_1.done && (_a = touchedObjectIds_1.return)) _a.call(touchedObjectIds_1);
             }
-            finally { if (e_7) throw e_7.error; }
+            finally { if (e_8) throw e_8.error; }
         }
         this._isDirty = true;
     };
@@ -1710,7 +1757,7 @@ var AcTrView2d = /** @class */ (function (_super) {
      * @inheritdoc
      */
     AcTrView2d.prototype.addEntity = function (entity) {
-        var e_8, _a, _b;
+        var e_9, _a, _b;
         var input = Array.isArray(entity) ? entity : [entity];
         var entities = [];
         try {
@@ -1725,12 +1772,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                 }
             }
         }
-        catch (e_8_1) { e_8 = { error: e_8_1 }; }
+        catch (e_9_1) { e_9 = { error: e_9_1 }; }
         finally {
             try {
                 if (input_1_1 && !input_1_1.done && (_a = input_1.return)) _a.call(input_1);
             }
-            finally { if (e_8) throw e_8.error; }
+            finally { if (e_9) throw e_9.error; }
         }
         if (entities.length === 0) {
             return;
@@ -1849,7 +1896,7 @@ var AcTrView2d = /** @class */ (function (_super) {
      * drawable entity that must be rebuilt (for example ATTRIB → INSERT).
      */
     AcTrView2d.prototype.resolveSceneUpdateEntities = function (entities) {
-        var e_9, _a;
+        var e_10, _a;
         var _b;
         var db = (_b = AcApDocManager.instance.curDocument) === null || _b === void 0 ? void 0 : _b.database;
         var resolved = [];
@@ -1871,12 +1918,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                 resolved.push(target);
             }
         }
-        catch (e_9_1) { e_9 = { error: e_9_1 }; }
+        catch (e_10_1) { e_10 = { error: e_10_1 }; }
         finally {
             try {
                 if (entities_1_1 && !entities_1_1.done && (_a = entities_1.return)) _a.call(entities_1);
             }
-            finally { if (e_9) throw e_9.error; }
+            finally { if (e_10) throw e_10.error; }
         }
         return resolved;
     };
@@ -2190,7 +2237,7 @@ var AcTrView2d = /** @class */ (function (_super) {
      * @param layoutBtrId Input the block table record id of the layout
      */
     AcTrView2d.prototype.loadLayoutEntitiesIfNeeded = function (layoutBtrId) {
-        var e_10, _a;
+        var e_11, _a;
         var _this = this;
         try {
             var db = AcApDocManager.instance.curDocument.database;
@@ -2261,12 +2308,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                     entities_2.push(entity);
                 }
             }
-            catch (e_10_1) { e_10 = { error: e_10_1 }; }
+            catch (e_11_1) { e_11 = { error: e_11_1 }; }
             finally {
                 try {
                     if (iterator_1_1 && !iterator_1_1.done && (_a = iterator_1.return)) _a.call(iterator_1);
                 }
-                finally { if (e_10) throw e_10.error; }
+                finally { if (e_11) throw e_11.error; }
             }
             if (entities_2.length === 0) {
                 // Empty layout (e.g. a freshly-created paper space tab). Mark as
@@ -2399,7 +2446,7 @@ var AcTrView2d = /** @class */ (function (_super) {
      * untouched and makes the repair specific to the ODA representation.
      */
     AcTrView2d.prototype.normalizeWebCadOdaDuplicateTableCellText = function (entity) {
-        var e_11, _a;
+        var e_12, _a;
         var _b, _c, _d, _e;
         var table = entity;
         var block = table.blockTableRecord;
@@ -2415,12 +2462,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                         authoredTexts.add(text);
                 }
             }
-            catch (e_11_1) { e_11 = { error: e_11_1 }; }
+            catch (e_12_1) { e_12 = { error: e_12_1 }; }
             finally {
                 try {
                     if (_g && !_g.done && (_a = _f.return)) _a.call(_f);
                 }
-                finally { if (e_11) throw e_11.error; }
+                finally { if (e_12) throw e_12.error; }
             }
         }
         catch (_h) {
@@ -2607,7 +2654,7 @@ var AcTrView2d = /** @class */ (function (_super) {
      * paper layouts.
      */
     AcTrView2d.prototype.ensureViewportViews = function (blockTableRecord, layoutView) {
-        var e_12, _a;
+        var e_13, _a;
         var iterator = blockTableRecord.newIterator();
         try {
             for (var iterator_2 = __values(iterator), iterator_2_1 = iterator_2.next(); !iterator_2_1.done; iterator_2_1 = iterator_2.next()) {
@@ -2620,12 +2667,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                 layoutView.addViewport(viewportView);
             }
         }
-        catch (e_12_1) { e_12 = { error: e_12_1 }; }
+        catch (e_13_1) { e_13 = { error: e_13_1 }; }
         finally {
             try {
                 if (iterator_2_1 && !iterator_2_1.done && (_a = iterator_2.return)) _a.call(iterator_2);
             }
-            finally { if (e_12) throw e_12.error; }
+            finally { if (e_13) throw e_13.error; }
         }
     };
     /**
@@ -2882,6 +2929,11 @@ var AcTrView2d = /** @class */ (function (_super) {
             this._pendingEntitiesByLayer.set(layerName, pending);
         }
         pending.set(entity.objectId, entity);
+        // After open, a layer absent from the table will never layerAppended —
+        // materialize immediately so interactive/API inserts are not lost.
+        if (!this._documentOpenActive) {
+            this.materializeOrphanLayer(layerName);
+        }
     };
     AcTrView2d.prototype.flushPendingEntitiesForLayer = function (layerName) {
         var pending = this._pendingEntitiesByLayer.get(layerName);
@@ -2890,6 +2942,68 @@ var AcTrView2d = /** @class */ (function (_super) {
         }
         this._pendingEntitiesByLayer.delete(layerName);
         this.addEntity(Array.from(pending.values()));
+    };
+    AcTrView2d.prototype.resolveDrawDatabase = function () {
+        var _a, _b, _c;
+        try {
+            return ((_c = (_b = (_a = AcApDocManager.instance) === null || _a === void 0 ? void 0 : _a.curDocument) === null || _b === void 0 ? void 0 : _b.database) !== null && _c !== void 0 ? _c : this._renderer.context.database);
+        }
+        catch (_d) {
+            return this._renderer.context.database;
+        }
+    };
+    /**
+     * Ensures a scene layer exists for an orphan pending bucket, then flushes.
+     * Prefer syncing an existing DB record; otherwise synthesize a default layer
+     * (ACI-7 / Continuous) so conversion can proceed.
+     */
+    AcTrView2d.prototype.materializeOrphanLayer = function (layerName) {
+        var _a;
+        var pending = this._pendingEntitiesByLayer.get(layerName);
+        var pendingCount = (_a = pending === null || pending === void 0 ? void 0 : pending.size) !== null && _a !== void 0 ? _a : 0;
+        if (pendingCount === 0) {
+            return 0;
+        }
+        if (this._scene.layers.has(layerName)) {
+            this.flushPendingEntitiesForLayer(layerName);
+            return pendingCount;
+        }
+        var db = this.resolveDrawDatabase();
+        var existing = db === null || db === void 0 ? void 0 : db.tables.layerTable.getAt(layerName);
+        if (existing) {
+            // DB has the layer but scene missed layerAppended — sync + flush.
+            this.addLayer(existing);
+            return pendingCount;
+        }
+        if (db) {
+            db.tables.layerTable.add(new AcDbLayerTableRecord({
+                name: layerName,
+                isOff: false,
+                isPlottable: true,
+                color: new AcCmColor(AcCmColorMethod.ByACI, 7),
+                linetype: 'Continuous'
+            }));
+            // layerAppended → addLayer → flushPendingEntitiesForLayer
+            if (this._pendingEntitiesByLayer.has(layerName)) {
+                // Listener path missed (e.g. no AcApContext yet) — force scene + flush.
+                this._scene.addLayer({
+                    name: layerName,
+                    isFrozen: false,
+                    isOff: false,
+                    color: new AcCmColor(AcCmColorMethod.ByACI, 7)
+                });
+                this.flushPendingEntitiesForLayer(layerName);
+            }
+            return pendingCount;
+        }
+        this._scene.addLayer({
+            name: layerName,
+            isFrozen: false,
+            isOff: false,
+            color: new AcCmColor(AcCmColorMethod.ByACI, 7)
+        });
+        this.flushPendingEntitiesForLayer(layerName);
+        return pendingCount;
     };
     /**
      * Rebuilds block-reference child boxes and aligns aggregate {@link AcTrGroup.wcsBbox}
@@ -2914,7 +3028,7 @@ var AcTrView2d = /** @class */ (function (_super) {
     AcTrView2d.prototype.handleGroup = function (group_1, progressive_1) {
         return __awaiter(this, arguments, void 0, function (group, progressive, epoch) {
             var tableGroupUserData, groupChildBoxes_1, children, objectsGroupByLayer, children_1, children_1_1, child, renderContext, groupObjectId, groupLayerName, groupChildBoxes, aggregateSpatialBbox;
-            var e_13, _a;
+            var e_14, _a;
             var _this = this;
             if (epoch === void 0) { epoch = this._convertEpoch; }
             return __generator(this, function (_b) {
@@ -2990,12 +3104,12 @@ var AcTrView2d = /** @class */ (function (_super) {
                                 child.parent = null;
                             }
                         }
-                        catch (e_13_1) { e_13 = { error: e_13_1 }; }
+                        catch (e_14_1) { e_14 = { error: e_14_1 }; }
                         finally {
                             try {
                                 if (children_1_1 && !children_1_1.done && (_a = children_1.return)) _a.call(children_1);
                             }
-                            finally { if (e_13) throw e_13.error; }
+                            finally { if (e_14) throw e_14.error; }
                         }
                         renderContext = group.renderContext;
                         groupObjectId = group.objectId;
