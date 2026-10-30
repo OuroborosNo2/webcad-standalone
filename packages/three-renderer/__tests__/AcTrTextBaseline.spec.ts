@@ -3,6 +3,8 @@ import { Group, LineSegments, Mesh } from 'three'
 import {
   chineseLabelDisplayStyle,
   hasStrokeGlyphs,
+  MESH_MTEXT_TOP_ATTACHMENT_NUDGE,
+  meshMTextTopAttachmentOffset,
   nativeTextBaselineOffset
 } from '../src/util/AcTrTextBaseline'
 
@@ -80,5 +82,20 @@ describe('font-aware native TEXT baseline', () => {
   test.each([1, 5, 9])('does not move MTEXT attachment %s', attachment => {
     expect(nativeTextBaselineOffset(data(attachment, 5), false)).toBe(0)
     expect(nativeTextBaselineOffset(data(attachment, 5), true)).toBe(0)
+  })
+})
+
+describe('mesh MTEXT Top* table-row nudge', () => {
+  test.each([1, 2, 3])('nudges Top attachment %s for mesh glyphs', ap => {
+    expect(meshMTextTopAttachmentOffset(data(ap, 5), false)).toBeCloseTo(
+      4.5 * MESH_MTEXT_TOP_ATTACHMENT_NUDGE
+    )
+  })
+  test.each([4, 5, 7, 9])('skips non-Top attachment %s', ap => {
+    expect(meshMTextTopAttachmentOffset(data(ap, 5), false)).toBe(0)
+  })
+  test('skips SHX strokes and native TEXT', () => {
+    expect(meshMTextTopAttachmentOffset(data(1, 5), true)).toBe(0)
+    expect(meshMTextTopAttachmentOffset(data(1, 4), false)).toBe(0)
   })
 })
