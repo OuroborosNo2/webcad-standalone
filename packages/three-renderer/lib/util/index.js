@@ -4,6 +4,7 @@ export * from './AcTrEffectiveLayer';
 export * from './AcTrEntityTraitsUtil';
 export * from './AcTrGeometrySanitizer';
 export * from './AcTrMaterialUtil';
+export * from './AcTrMeshGlyphWeightBake';
 export * from './AcTrMTextColorUtil';
 export * from './AcTrShapeStyleUtil';
 export * from './AcTrMatrixUtil';
