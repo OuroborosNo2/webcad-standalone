@@ -203,9 +203,18 @@ class u {
     const e = [];
     for (const s of t) {
       let n = s.elementLength;
-      n < 0 && s.elementTypeFlag !== 0 && (n = Math.abs(n)), n *= i, n === 0 && (n = 0.5 * i), e.push(Math.abs(n));
+      n < 0 && s.elementTypeFlag !== 0 && this.hasRenderableComplexContent(s) && (n = Math.abs(n)), n *= i, n === 0 && (n = 0.5 * i), e.push(Math.abs(n));
     }
     return e;
+  }
+  /**
+   * True when a pattern element carries real embedded shape/text content.
+   * Spurious group-74 flags with empty shape/text must not rewrite gaps.
+   */
+  static hasRenderableComplexContent(t) {
+    if (t.text && t.text.length > 0) return !0;
+    const i = t.shapeNumber ?? 0, e = (t.styleObjectId ?? "").trim();
+    return i !== 0 && e !== "" && e !== "0";
   }
 }
 function ft(o) {
@@ -436,10 +445,10 @@ let z = {}, D = {};
 function B(o) {
   return o.trim().replace(q, "").toLowerCase();
 }
-function W(o, t) {
+function N(o, t) {
   const i = (t == null ? void 0 : t.trim()) || "sans-serif";
   if (!(o != null && o.trim()))
-    return W(i, "sans-serif");
+    return N(i, "sans-serif");
   const e = B(o), s = z[e] ?? _t[e] ?? z[o.toLowerCase()];
   return s || (q.test(o) ? i : o.includes(",") ? o : `"${o}", ${i}`);
 }
@@ -452,20 +461,20 @@ function At(o) {
   const e = Number(i);
   return Number.isFinite(e) && e > 0 ? e : 1;
 }
-function N(o) {
+function W(o) {
   return B(o);
 }
-const Mt = 1, Pt = 5 / 3, Et = 0.3, Rt = 0.6, Ct = 1, It = 4, Ht = 0.7, Ft = 1.8, Yt = -0.2, Bt = -2.8;
+const Mt = 1, Pt = 5 / 3, Rt = 0.3, Et = 0.6, Ct = 1, It = 4, Ht = 0.7, Ft = 1.8, Yt = -0.2, Bt = -2.8;
 function k(o) {
   return /^[+-]?0+(?:\.0*)?$/.test(o.replace(/\s+/g, ""));
 }
-function Wt(o) {
+function Nt(o) {
   if (!o || o.length !== 1)
     return !1;
   const t = o.codePointAt(0) ?? 0;
   return t >= 4352 && t <= 4607 || t >= 11904 && t <= 40959 || t >= 63744 && t <= 64255 || t >= 65040 && t <= 65135 || t >= 65280 && t <= 65376 || t >= 131072 && t <= 196607;
 }
-function Nt(o, t) {
+function Wt(o, t) {
   const i = typeof t.lineSpaceFactor == "number" ? t.lineSpaceFactor : Mt;
   return o * Math.max(i, 0) * Pt;
 }
@@ -553,11 +562,11 @@ function Ut(o, t, i, e) {
   const s = new I(), { text: n, height: r, position: a } = o, h = n == null ? void 0 : n.replace(/[\s\u3000]+/g, ""), c = ($ = n == null ? void 0 : n.match(/[\u3400-\u9fff]/g)) == null ? void 0 : $.join(""), f = h === "其他可用设备" || c === "其他可用设备" ? "其他\\P可用\\P设备" : n == null ? void 0 : n.replace(/(\\S\s*0\^\s*)-([0-9])/g, "$1−$2");
   if (!f || r <= 0)
     return { localSvg: "", box: s };
-  const l = r, d = Nt(l, o), m = $t(o), v = Xt(o.drawingDirection), _ = W(
+  const l = r, d = Wt(l, o), m = $t(o), v = Xt(o.drawingDirection), _ = N(
     t.extendedFont || t.font,
     "sans-serif"
   ), x = typeof o.widthFactor == "number" && o.widthFactor > 0 ? o.widthFactor : typeof t.widthFactor == "number" && t.widthFactor > 0 ? t.widthFactor : 1, y = new F();
-  y.capHeight = { value: l, isRelative: !1 }, y.widthFactor = { value: x, isRelative: !1 }, y.paragraph.align = zt(o), typeof t.obliqueAngle == "number" && (y.oblique = t.obliqueAngle), y.fontFace.family = N(
+  y.capHeight = { value: l, isRelative: !1 }, y.widthFactor = { value: x, isRelative: !1 }, y.paragraph.align = zt(o), typeof t.obliqueAngle == "number" && (y.oblique = t.obliqueAngle), y.fontFace.family = W(
     t.extendedFont || t.font || _
   );
   const M = new rt(f, y, {
@@ -576,10 +585,10 @@ function Ut(o, t, i, e) {
   for (const Q of M.parse())
     p.consume(Q);
   p.finish();
-  const L = p.bounds, S = kt(o.attachmentPoint, L), { x: P, y: R } = a, E = Ot(o) * 180 / Math.PI;
-  p.hasTwoSidedToleranceStack && Math.abs(Math.sin(E * Math.PI / 180)) > 0.9 && (S.y += l * Bt);
-  const A = [`translate(${P},${R})`];
-  E !== 0 && A.push(`rotate(${-E})`), A.push(`translate(${S.x},${S.y})`), A.push("scale(1,-1)");
+  const L = p.bounds, S = kt(o.attachmentPoint, L), { x: P, y: E } = a, R = Ot(o) * 180 / Math.PI;
+  p.hasTwoSidedToleranceStack && Math.abs(Math.sin(R * Math.PI / 180)) > 0.9 && (S.y += l * Bt);
+  const A = [`translate(${P},${E})`];
+  R !== 0 && A.push(`rotate(${-R})`), A.push(`translate(${S.x},${S.y})`), A.push("scale(1,-1)");
   const K = {
     "font-size": String(l),
     "font-family": _,
@@ -592,7 +601,7 @@ function Ut(o, t, i, e) {
     { transform: A.join(" ") },
     Z
   );
-  return Gt(s, L, S, P, R), { localSvg: J, box: s };
+  return Gt(s, L, S, P, E), { localSvg: J, box: s };
 }
 function Gt(o, t, i, e, s) {
   if (t.maxX <= t.minX && t.maxY <= t.minY)
@@ -692,7 +701,7 @@ class Vt {
   applyFontFaceChange(t, i) {
     if (!(t != null && t.family))
       return;
-    const e = N(t.family);
+    const e = W(t.family);
     i.fontFace = { ...t, family: e }, t.style === "Italic" && (i.oblique = (this.style.obliqueAngle ?? 0) || 15);
   }
   applyLineAlignment() {
@@ -813,7 +822,7 @@ class Vt {
     }
     const c = this.measureText(e, h, i), f = this.measureText(s, h, i), l = Math.max(c, f), d = (l - c) / 2, m = (l - f) / 2, v = U(i.color, this.traits, this.ctx);
     if (this.setPosition(r.x + d, r.y - h * 0.35), this.isLineStart = !0, this.emitText(e, i), this.setPosition(r.x + m, r.y + h * 0.2), this.isLineStart = !0, this.emitText(s, i), n === "/" || n === "#") {
-      const x = r.y - h * 0.05 + this.baseHeight * Et;
+      const x = r.y - h * 0.05 + this.baseHeight * Rt;
       this.decorationLines.push({
         x1: r.x,
         y1: x,
@@ -937,7 +946,7 @@ class Vt {
     return this.measureText(" ", i, t);
   }
   measureCharWidth(t, i, e) {
-    const s = this.resolveWidthFactor(e), n = this.resolveTracking(e), r = Wt(t) ? Ct : Rt;
+    const s = this.resolveWidthFactor(e), n = this.resolveTracking(e), r = Nt(t) ? Ct : Et;
     return i * r * s * n;
   }
   measureText(t, i, e) {
@@ -990,7 +999,7 @@ class Vt {
     const e = {};
     Math.abs(i - this.baseHeight) > 1e-9 && (e["font-size"] = String(i));
     const s = t.fontFace.family;
-    e["font-family"] = W(s, this.defaultFont), t.bold && (e["font-weight"] = "700"), t.italic && (e["font-style"] = "italic");
+    e["font-family"] = N(s, this.defaultFont), t.bold && (e["font-weight"] = "700"), t.italic && (e["font-style"] = "italic");
     const n = this.resolveWidthFactor(t), r = this.resolveTracking(t);
     r !== 1 && (e["letter-spacing"] = `${((r - 1) * i * 0.25).toFixed(3)}`);
     const a = t.oblique;
@@ -1052,8 +1061,8 @@ function Jt(o, t, i, e) {
   for (const p of d) {
     let L = "";
     for (let S = 0; S < p.length; S++) {
-      const P = p[S].x + m.x, R = p[S].y + m.y, E = P * _ - R * x + a.x, A = P * x + R * _ + a.y;
-      L += S === 0 ? `M${E},${A}` : `L${E},${A}`, s.expandByPoint({ x: E, y: A });
+      const P = p[S].x + m.x, E = p[S].y + m.y, R = P * _ - E * x + a.x, A = P * x + E * _ + a.y;
+      L += S === 0 ? `M${R},${A}` : `L${R},${A}`, s.expandByPoint({ x: R, y: A });
     }
     L && M.push(u.tag("path", { d: L, ...y }));
   }
@@ -1096,7 +1105,7 @@ function ii(o, t) {
 }
 function ei(o, t) {
   var f;
-  const i = N(t.font), e = o.size, s = (f = o.name) == null ? void 0 : f.trim(), n = o.shapeNumber, r = ot.instance, a = s && r.getShapeByName(s, i, e) || (n != null && n !== 0 ? r.getShapeByCode(n, i, e) : void 0);
+  const i = W(t.font), e = o.size, s = (f = o.name) == null ? void 0 : f.trim(), n = o.shapeNumber, r = ot.instance, a = s && r.getShapeByName(s, i, e) || (n != null && n !== 0 ? r.getShapeByCode(n, i, e) : void 0);
   if (a)
     return si(a);
   const h = r.getFontByName(i, !1);

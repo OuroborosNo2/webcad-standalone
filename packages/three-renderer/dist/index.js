@@ -1,8 +1,8 @@
-import { ACGI_PAPER_SPACE_BACKGROUND as _e, AcGiContext as Je, AcCmColor as ue, acgiForegroundColorForBackground as ee, AcCmTransparency as At, AcGiLineWeight as ye, AcGePoint3d as Di, log as G, AcGeGeometryUtil as Pi, deepClone as He, acgiResolveSubEntityTraitsRgbFromBackground as zi, AcGePoint2d as W, AcGeVector2d as ie, AcGeBox2d as Ae, ACGI_MODEL_SPACE_BACKGROUND as Ri, acgiIsLightBackground as ki, ACGI_DARK_THEME_FOREGROUND as Gi, ACGI_LIGHT_THEME_FOREGROUND as Vi, AcCmEventManager as et, AcGeArea2d as Oi, AcGePolyline2d as Lt } from "@mlightcad/data-model";
+import { ACGI_PAPER_SPACE_BACKGROUND as _e, AcGiContext as Je, AcCmColor as ue, acgiForegroundColorForBackground as ee, AcCmTransparency as At, AcGiLineWeight as ye, AcGePoint3d as Di, log as G, AcGeGeometryUtil as Pi, deepClone as He, acgiResolveSubEntityTraitsRgbFromBackground as zi, AcGePoint2d as W, AcGeVector2d as ie, AcGeBox2d as Ae, ACGI_MODEL_SPACE_BACKGROUND as Ri, acgiIsLightBackground as ki, ACGI_DARK_THEME_FOREGROUND as Gi, ACGI_LIGHT_THEME_FOREGROUND as Oi, AcCmEventManager as et, AcGeArea2d as Vi, AcGePolyline2d as Lt } from "@mlightcad/data-model";
 import * as h from "three";
 import { LineSegments2 as N } from "three/examples/jsm/lines/LineSegments2.js";
-import { LineSegmentsGeometry as O } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
-import { MTextColor as $e, FontManager as V, ShxParserFont as Ni, createDefaultColorSettings as we, UnifiedRenderer as Tt, DefaultFontLoader as Ui } from "@mlightcad/mtext-renderer";
+import { LineSegmentsGeometry as V } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
+import { MTextColor as $e, FontManager as O, ShxParserFont as Ni, createDefaultColorSettings as we, UnifiedRenderer as Tt, DefaultFontLoader as Ui } from "@mlightcad/mtext-renderer";
 import { LineMaterial as Z } from "three/examples/jsm/lines/LineMaterial.js";
 import { mergeGeometries as ut } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { PolyBool as Wi, GeometryEpsilon as Hi } from "@velipso/polybool";
@@ -29,7 +29,7 @@ function Yi(o, e, t = ui) {
 function fi(o, e) {
   return o == null || !Yi(o, e);
 }
-function Fr(o) {
+function Dr(o) {
   if (o.length === 0)
     return;
   let e = 1 / 0, t = 1 / 0, i = 1 / 0, n = -1 / 0, r = -1 / 0, s = -1 / 0;
@@ -55,11 +55,11 @@ const Ki = {
   resolveDrawMode() {
     return "batch";
   }
-}, Dr = {
+}, Pr = {
   resolveDrawMode() {
     return "unbatch";
   }
-}, Pr = {
+}, zr = {
   resolveDrawMode(o) {
     const e = o.anchor ?? o.position;
     return ji(e) ? "unbatch" : "batch";
@@ -680,7 +680,7 @@ class K {
   }
 }
 const Et = /* @__PURE__ */ new h.Vector3(0, 0, 0);
-function zr(o) {
+function Rr(o) {
   return o;
 }
 function A(o) {
@@ -1098,7 +1098,7 @@ function Pt(o) {
   const e = o;
   return e.userData.highlightOverlayGroup = !0, e;
 }
-function Rr(o) {
+function kr(o) {
   let e = o;
   for (; e; ) {
     if (en(e).highlightOverlayGroup)
@@ -1107,10 +1107,10 @@ function Rr(o) {
   }
   return !1;
 }
-function kr(o) {
+function Gr(o) {
   return !(Te(o).objectId == null || T(o).layerName != null && o.children.length > 0);
 }
-function Gr(o) {
+function Or(o) {
   if (!("material" in o))
     return;
   const e = T(o).originalMaterial;
@@ -1432,7 +1432,7 @@ function yi(o) {
   return t != null && t !== 0 ? { byCode: t } : {};
 }
 function Rt(o, e) {
-  const t = nn(e), i = o.size, { byName: n, byCode: r } = yi(o), s = V.instance;
+  const t = nn(e), i = o.size, { byName: n, byCode: r } = yi(o), s = O.instance;
   if (n ? s.getShapeByName(n, t, i) : r != null ? s.getShapeByCode(r, t, i) : void 0)
     return !0;
   const c = s.getFontByName(t, !1);
@@ -1906,7 +1906,7 @@ vBatchSlotId = slotId;`
 vBatchSlotId = slotId;`
   ) : e;
 }
-function Vt(o) {
+function Ot(o) {
   if (o.includes("applyBatchHighlight(gl_FragColor.rgb)") || o.includes("applyBatchHighlight(diffuseColor.rgb)"))
     return { source: o, injected: !0 };
   const e = o.includes("applyBatchHighlight") ? o : dn + o, t = "gl_FragColor.rgb = applyBatchHighlight(gl_FragColor.rgb);";
@@ -1944,7 +1944,7 @@ function Vt(o) {
     injected: !0
   } : { source: o, injected: !1 };
 }
-function Ot(o) {
+function Vt(o) {
   var t;
   if (typeof process < "u" && ((t = process.env) == null ? void 0 : t.NODE_ENV) === "production")
     return;
@@ -1967,14 +1967,14 @@ function xn(o) {
   if (!e.batchHighlightPatched) {
     if (e.batchHighlightPatched = !0, o instanceof h.ShaderMaterial) {
       o.vertexShader = Gt(o.vertexShader);
-      const i = Vt(o.fragmentShader);
-      o.fragmentShader = i.source, i.injected || Ot(o);
+      const i = Ot(o.fragmentShader);
+      o.fragmentShader = i.source, i.injected || Vt(o);
     } else {
       const i = o.onBeforeCompile;
       o.onBeforeCompile = (r, s) => {
         i == null || i.call(o, r, s), pn(r, t), r.vertexShader = Gt(r.vertexShader);
-        const a = Vt(r.fragmentShader);
-        r.fragmentShader = a.source, a.injected || Ot(o);
+        const a = Ot(r.fragmentShader);
+        r.fragmentShader = a.source, a.injected || Vt(o);
       };
       const n = o.customProgramCacheKey;
       o.customProgramCacheKey = () => `${n.call(o)}|batchHighlight`;
@@ -2054,13 +2054,13 @@ function Ge(o, e, t, i) {
 function re(o, e) {
   return o === -1 ? e : o;
 }
-function Ve() {
+function Oe() {
   return {
     boundingBox: null,
     flags: sn
   };
 }
-function Oe(o) {
+function Ve(o) {
   const {
     typeName: e,
     maxVertexCount: t,
@@ -2639,9 +2639,9 @@ const Ut = /* @__PURE__ */ new h.Box3(), Ln = /* @__PURE__ */ new h.Vector3(), T
       indexCount: -1,
       reservedIndexCount: s ? re(i, s.count) : 0,
       // state
-      ...Ve()
+      ...Oe()
     };
-    Oe({
+    Ve({
       typeName: "AcTrBatchedLine",
       maxVertexCount: this._maxVertexCount,
       vertexStart: a.vertexStart,
@@ -2877,17 +2877,17 @@ const Ut = /* @__PURE__ */ new h.Box3(), Ln = /* @__PURE__ */ new h.Vector3(), T
 me.GROWTH_FACTOR = 1.25;
 let Ee = me;
 const ce = /* @__PURE__ */ new h.Box3(), Me = /* @__PURE__ */ new h.Vector3(), En = /* @__PURE__ */ new h.Vector3(), Wt = /* @__PURE__ */ new h.Vector3(), Ht = /* @__PURE__ */ new h.Vector3(), $t = /* @__PURE__ */ new h.Vector3(), Xt = /* @__PURE__ */ new h.Vector3(), le = [], X = /* @__PURE__ */ new N(
-  new O()
+  new V()
 ), Fn = Ne(N, {
   typeName: "AcTrBatchedLine2",
-  createObject: () => new N(new O()),
+  createObject: () => new N(new V()),
   getDrawRange: (o, e) => ({
     start: e.vertexStart,
     count: e.vertexCount
   })
 }), Pe = class Pe extends Fn {
   constructor(e = 1e3, t) {
-    super(new O(), t), this._nextSegmentStart = 0, this._geometryInitialized = !1, this.frustumCulled = !1, this._maxSegmentCount = e;
+    super(new V(), t), this._nextSegmentStart = 0, this._geometryInitialized = !1, this.frustumCulled = !1, this._maxSegmentCount = e;
   }
   get geometryCount() {
     return this._geometryCount;
@@ -2948,9 +2948,9 @@ const ce = /* @__PURE__ */ new h.Box3(), Me = /* @__PURE__ */ new h.Vector3(), E
         t,
         n
       ),
-      ...Ve()
+      ...Oe()
     };
-    Oe({
+    Ve({
       typeName: "AcTrBatchedLine2",
       maxVertexCount: this._maxSegmentCount,
       vertexStart: r.vertexStart,
@@ -3084,7 +3084,7 @@ const ce = /* @__PURE__ */ new h.Box3(), Me = /* @__PURE__ */ new h.Vector3(), E
    */
   setGeometrySize(e) {
     const t = this.geometry, i = this._getPackedSegmentArray();
-    this._maxSegmentCount = e, this.geometry = new O(), this.geometry.setPositions(
+    this._maxSegmentCount = e, this.geometry = new V(), this.geometry.setPositions(
       new Float32Array(e * 6)
     );
     const n = this._getPackedSegmentArray();
@@ -3225,7 +3225,7 @@ const ce = /* @__PURE__ */ new h.Box3(), Me = /* @__PURE__ */ new h.Vector3(), E
    * Creates a temporary sub-geometry view/copy for raycast/highlight purposes.
    */
   _createSubGeometry(e, t, i) {
-    const n = this._getPackedSegmentArray(), r = i ? n.slice(e * 6, (e + t) * 6) : n.subarray(e * 6, (e + t) * 6), s = new O();
+    const n = this._getPackedSegmentArray(), r = i ? n.slice(e * 6, (e + t) * 6) : n.subarray(e * 6, (e + t) * 6), s = new V();
     return s.setPositions(r), this._copyStaticAttributes(this.geometry, s), s;
   }
   /**
@@ -3361,9 +3361,9 @@ const jt = /* @__PURE__ */ new h.Box3(), Dn = /* @__PURE__ */ new h.Vector3(), P
       indexCount: -1,
       reservedIndexCount: s ? re(i, s.count) : 0,
       // state
-      ...Ve()
+      ...Oe()
     };
-    Oe({
+    Ve({
       typeName: "AcTrBatchedMesh",
       maxVertexCount: this._maxVertexCount,
       vertexStart: a.vertexStart,
@@ -3697,9 +3697,9 @@ const Yt = /* @__PURE__ */ new h.Box3(), zn = /* @__PURE__ */ new h.Vector3(), R
         n
       ),
       // state
-      ...Ve()
+      ...Oe()
     };
-    Oe({
+    Ve({
       typeName: "AcTrBatchedPoint",
       maxVertexCount: this._maxVertexCount,
       vertexStart: r.vertexStart,
@@ -5099,7 +5099,7 @@ const _ = class _ extends h.Group {
       D.fromBufferAttribute(n, l).applyMatrix4(t), q.fromBufferAttribute(r, l).applyMatrix4(t), !(!Number.isFinite(D.x) || !Number.isFinite(D.y) || !Number.isFinite(D.z) || !Number.isFinite(q.x) || !Number.isFinite(q.y) || !Number.isFinite(q.z)) && a.push(D.x, D.y, D.z, q.x, q.y, q.z);
     if (a.length < 6)
       return null;
-    const c = new O();
+    const c = new V();
     return c.setPositions(new Float32Array(a)), i.hasAttribute("instanceColorStart") && (c.setAttribute(
       "instanceColorStart",
       i.getAttribute("instanceColorStart").clone()
@@ -5159,7 +5159,7 @@ const _ = class _ extends h.Group {
     } else if (this.unionUnbatchedObjectBounds(
       e,
       he,
-      On
+      Vn
     ), he.isEmpty())
       return !1;
     return t.ray.intersectBox(he, D) !== null;
@@ -5215,15 +5215,15 @@ function kn(o) {
     const e = o.material;
     Array.isArray(e) ? e.forEach((t) => t.dispose()) : e.dispose();
   }
-  Vn(o) && Te(o).disposeGeometryOnRemove && o.geometry.dispose();
+  On(o) && Te(o).disposeGeometryOnRemove && o.geometry.dispose();
 }
 function Gn(o) {
   return "material" in o && o.material != null;
 }
-function Vn(o) {
+function On(o) {
   return "geometry" in o && o.geometry != null;
 }
-const D = /* @__PURE__ */ new h.Vector3(), q = /* @__PURE__ */ new h.Vector3(), Se = /* @__PURE__ */ new h.Quaternion(), Ce = /* @__PURE__ */ new h.Vector3(), he = /* @__PURE__ */ new h.Box3(), On = /* @__PURE__ */ new h.Box3();
+const D = /* @__PURE__ */ new h.Vector3(), q = /* @__PURE__ */ new h.Vector3(), Se = /* @__PURE__ */ new h.Quaternion(), Ce = /* @__PURE__ */ new h.Vector3(), he = /* @__PURE__ */ new h.Box3(), Vn = /* @__PURE__ */ new h.Box3();
 class Si extends h.Object3D {
   constructor(e) {
     super(), this._context = e;
@@ -5822,14 +5822,14 @@ const U = class U {
    * Mirrors {@link FontManager.lazyFontLoading} onto the main thread and worker pool.
    */
   async setLazyFontLoading(e) {
-    this._lazyFontLoading = e, V.instance.lazyFontLoading = e, await this.applyLazyFontLoading();
+    this._lazyFontLoading = e, O.instance.lazyFontLoading = e, await this.applyLazyFontLoading();
   }
   /**
    * When true with lazy loading, {@link asyncRenderMText} / {@link asyncRenderShape}
    * wait for referenced fonts before building glyph geometry.
    */
   async setAwaitFontsBeforeDraw(e) {
-    this._awaitFontsBeforeDraw = e, V.instance.awaitFontsBeforeDraw = e, await this.applyAwaitFontsBeforeDraw();
+    this._awaitFontsBeforeDraw = e, O.instance.awaitFontsBeforeDraw = e, await this.applyAwaitFontsBeforeDraw();
   }
   /**
    * Render MText using the current mode asynchronously
@@ -6019,7 +6019,7 @@ const U = class U {
   async estimateMemoryUsage() {
     if (this._renderer)
       return this._renderer.estimateMemoryUsage();
-    const e = V.instance.estimateMemoryUsage({ id: "main" });
+    const e = O.instance.estimateMemoryUsage({ id: "main" });
     return {
       collectedAt: Date.now(),
       totalEstimatedBytes: e.totalEstimatedBytes,
@@ -6480,7 +6480,7 @@ function Qn(o, e) {
       const f = o[u], g = o[u + 1];
       c[d++] = f.x - t.x, c[d++] = f.y - t.y, c[d++] = (f.z ?? 0) - t.z, c[d++] = g.x - t.x, c[d++] = g.y - t.y, c[d++] = (g.z ?? 0) - t.z;
     }
-    const l = new O();
+    const l = new V();
     return l.setPositions(c), x.safeComputeBoundingBox(
       l
     ), x.safeComputeBoundingSphere(
@@ -6509,7 +6509,7 @@ function Qn(o, e) {
     material: e
   };
 }
-function Or(o, e) {
+function Nr(o, e) {
   const t = new h.Vector3(o.x, o.y, o.z ?? 0), i = new h.BufferGeometry();
   i.setAttribute(
     "position",
@@ -6528,7 +6528,7 @@ function Or(o, e) {
     position: o
   };
 }
-function Nr(o, e, t) {
+function Ur(o, e, t) {
   var g;
   const i = e.fillType;
   if (!i.gradient && ((g = i.definitionLines) != null && g.length))
@@ -6569,7 +6569,7 @@ function Nr(o, e, t) {
     material: f
   };
 }
-function Ur(o, e, t, i) {
+function Wr(o, e, t, i) {
   if (Zn(i))
     return null;
   const n = [];
@@ -6591,7 +6591,7 @@ function Ur(o, e, t, i) {
       const p = n[g * 2], y = n[g * 2 + 1], b = p * e, B = y * e;
       d[m++] = o[b] - s.x, d[m++] = o[b + 1] - s.y, d[m++] = (o[b + 2] ?? 0) - s.z, d[m++] = o[B] - s.x, d[m++] = o[B + 1] - s.y, d[m++] = (o[B + 2] ?? 0) - s.z;
     }
-    const f = new O();
+    const f = new V();
     return f.setPositions(d), x.safeComputeBoundingBox(
       f
     ), x.safeComputeBoundingSphere(
@@ -6943,7 +6943,7 @@ class tr {
       const n = e.line2Positions;
       if (!n || n.length < 6)
         return null;
-      const r = new O();
+      const r = new V();
       r.setPositions(new Float32Array(n)), x.safeComputeBoundingBox(r), x.safeComputeBoundingSphere(r);
       const s = new N(r, e.material);
       return this.applyMergedLeafMetadata(s, e), s;
@@ -7065,7 +7065,7 @@ class L extends S {
    * still at identity.
    */
   compactForInstancing() {
-    V.instance.awaitFontsBeforeDraw || this.syncDraw(), tr.compact(this), this.releaseDetachedSourceShells(), this._compacted = !0;
+    O.instance.awaitFontsBeforeDraw || this.syncDraw(), tr.compact(this), this.releaseDetachedSourceShells(), this._compacted = !0;
   }
   /**
    * Returns the entities captured in {@link _sourceEntities}.
@@ -7542,7 +7542,7 @@ class L extends S {
   }
 }
 const ir = "default";
-class Wr {
+class Hr {
   constructor(e) {
     this.scene = e, this.htmlGroup = new h.Group(), this.htmlGroup.name = "Html_Transient_Group", this.scene.add(this.htmlGroup), this.entries = /* @__PURE__ */ new Map();
   }
@@ -7632,7 +7632,7 @@ class Wr {
     this.clear(), this.scene.remove(this.htmlGroup);
   }
 }
-class Hr {
+class $r {
   constructor(e) {
     this._baselineMatrices = /* @__PURE__ */ new Map(), this._composedMatrix = new h.Matrix4(), this.scene = e, this.transientGroup = new h.Group(), this.transientGroup.name = "Transient_Object_Group", this.scene.add(this.transientGroup), this.entities = /* @__PURE__ */ new Map();
   }
@@ -7714,7 +7714,7 @@ class Hr {
   }
 }
 let nr = 0;
-class $r {
+class Xr {
   /**
    * Creates the preview overlay group and attaches it to the scene.
    *
@@ -8536,7 +8536,7 @@ class M {
     }), e.removeFromParent();
   }
 }
-class Xr extends Ui {
+class jr extends Ui {
   onFontUrlChanged(e) {
     oe.getInstance().setFontUrl(e);
   }
@@ -9144,7 +9144,12 @@ class lr extends H {
     return Number.isFinite(e) ? e : t;
   }
 }
-class hr {
+function hr(o) {
+  if (o.text && o.text.length > 0) return !0;
+  const e = o.shapeNumber ?? 0, t = (o.styleObjectId ?? "").trim();
+  return e !== 0 && t !== "" && t !== "0";
+}
+class ur {
   /**
    * Creates line shader by given pattern.
    * Note: remember to call line.computeLineDistances() in order to make it work!
@@ -9154,7 +9159,7 @@ class hr {
     const a = [];
     for (let c = 0; c < e.length; c++) {
       let l = e[c].elementLength;
-      l < 0 && e[c].elementTypeFlag !== 0 && (l = Math.abs(l)), l *= i, a[c] = l, s += Math.abs(a[c]);
+      l < 0 && e[c].elementTypeFlag !== 0 && hr(e[c]) && (l = Math.abs(l)), l *= i, a[c] = l, s += Math.abs(a[c]);
     }
     for (let c = 0; c < a.length; c++)
       a[c] === 0 && (a[c] = 0.5, s += a[c]);
@@ -9250,7 +9255,7 @@ class hr {
     });
   }
 }
-class ur extends H {
+class dr extends H {
   /**
    * Builds a stable material key from traits.
    * Every key includes the effective layer so layer-scoped updates stay precise.
@@ -9270,7 +9275,7 @@ class ur extends H {
     let n;
     const r = this.resolveMaterialRgb(e, i), s = this.getLineTypeScales(), a = s.ltscale * s.celtscale * e.lineTypeScale;
     if (this.isShaderMaterial(e, t))
-      n = hr.createLineShaderMaterial(
+      n = ur.createLineShaderMaterial(
         e.lineType.pattern,
         r,
         a,
@@ -9314,7 +9319,7 @@ class ur extends H {
     };
   }
 }
-class dr extends H {
+class fr extends H {
   /**
    * Builds a stable material key from traits.
    */
@@ -9333,7 +9338,7 @@ class dr extends H {
     });
   }
 }
-class fr {
+class gr {
   constructor() {
     this.options = {
       // cameraZoomUniform: 1.0,
@@ -9345,7 +9350,7 @@ class fr {
       showLineWeight: !1,
       currentBackgroundColor: Ri,
       database: void 0
-    }, this.unsupportedTextStyles = {}, this.pointMgr = new dr(this.options), this.lineMgr = new ur(this.options), this.fillMgr = new lr(this.options);
+    }, this.unsupportedTextStyles = {}, this.pointMgr = new fr(this.options), this.lineMgr = new dr(this.options), this.fillMgr = new lr(this.options);
   }
   /**
    * Returns a material for point entities.
@@ -9515,8 +9520,8 @@ class fr {
   }
 }
 const ci = /* @__PURE__ */ new h.Vector2(0, 0);
-class gr extends Je {
-  constructor(e = new fr(), t = Ki) {
+class mr extends Je {
+  constructor(e = new gr(), t = Ki) {
     super(), this._database = void 0, this.database = void 0, this.styleManager = e, this.batchDrawPolicy = t, Object.defineProperty(this, "database", {
       configurable: !0,
       enumerable: !0,
@@ -9530,10 +9535,10 @@ class gr extends Je {
    * Refreshes background-dependent fields from the canvas background colour.
    */
   syncBackgroundColor(e) {
-    this.backgroundIsDark = !ki(e), this.foregroundOnDark = Gi, this.foregroundOnLight = Vi;
+    this.backgroundIsDark = !ki(e), this.foregroundOnDark = Gi, this.foregroundOnLight = Oi;
   }
 }
-class mr extends S {
+class pr extends S {
   constructor(e, t, i) {
     super(i);
     const n = URL.createObjectURL(e), s = new h.TextureLoader().load(
@@ -9570,7 +9575,7 @@ class mr extends S {
     e.setAttribute("uv", new h.BufferAttribute(i, 2));
   }
 }
-class pr extends S {
+class yr extends S {
   constructor(e, t, i, n = !1) {
     if (super(i), e.length < 2) {
       this.geometry = new h.BufferGeometry();
@@ -9604,12 +9609,12 @@ class pr extends S {
     });
   }
 }
-class yr extends S {
+class xr extends S {
   constructor(e, t, i, n, r) {
     super(r);
     const s = this.styleManager.getLineMaterial(n), a = new h.Box3();
     for (let f = 0; f < e.length; f += t)
-      a.expandByPoint(xr.set(e[f], e[f + 1], e[f + 2] ?? 0));
+      a.expandByPoint(br.set(e[f], e[f + 1], e[f + 2] ?? 0));
     const c = a.getCenter(new h.Vector3());
     if (s instanceof Z) {
       const f = Math.floor(i.length / 2), g = new Float32Array(f * 6);
@@ -9617,7 +9622,7 @@ class yr extends S {
         const B = i[y * 2], C = i[y * 2 + 1], F = B * t, $ = C * t;
         g[b++] = e[F] - c.x, g[b++] = e[F + 1] - c.y, g[b++] = (e[F + 2] ?? 0) - c.z, g[b++] = e[$] - c.x, g[b++] = e[$ + 1] - c.y, g[b++] = (e[$ + 2] ?? 0) - c.z;
       }
-      const m = new O();
+      const m = new V();
       m.setPositions(g), x.safeComputeBoundingBox(
         m
       ), x.safeComputeBoundingSphere(
@@ -9654,8 +9659,8 @@ class yr extends S {
     n.translate(t), this.wcsBbox = n;
   }
 }
-const xr = /* @__PURE__ */ new h.Vector3();
-function br(o) {
+const br = /* @__PURE__ */ new h.Vector3();
+function _r(o) {
   let e = !1;
   return o.traverse((t) => {
     t.isLine && (e = !0);
@@ -9666,7 +9671,7 @@ function li(o, e) {
   const t = (i = e.bigFont) == null ? void 0 : i.trim();
   return !t || !/\.shx$/i.test(t) || o.rotation || !/^[\u3400-\u9fff]+(?: +[\u3400-\u9fff]+)+$/.test(o.text) ? e : { ...e, font: t.replace(/\.shx$/i, "") };
 }
-function _r(o, e) {
+function wr(o, e) {
   const t = o.attachmentPoint;
   return !e && o.drawingDirection === 4 && (t === 10 || t === 11 || t === 12) ? o.height * 0.5 : 0;
 }
@@ -9701,9 +9706,9 @@ class St extends Ti {
     };
   }
   applyNativeTextBaseline(e) {
-    const t = _r(
+    const t = wr(
       this._text,
-      br(e)
+      _r(e)
     );
     if (t) {
       const i = mi(e), n = this._text.rotation ?? 0;
@@ -9848,7 +9853,7 @@ class Ct extends Ti {
   }
 }
 const hi = /* @__PURE__ */ new h.Vector3();
-class wr extends S {
+class Br extends S {
   constructor(e, t, i, n) {
     super(n), this._point = e;
     const r = K.instance.create(
@@ -9883,18 +9888,18 @@ class wr extends S {
     ), this.wcsBbox.union(n);
   }
 }
-class jr {
+class Yr {
   constructor(e) {
     this._directCapture = "off", this._capturedDirectPayload = null, this.events = {
       fontNotFound: new et(),
       fontLoaded: new et()
-    }, this._renderer = e, this._context = new gr();
+    }, this._renderer = e, this._context = new mr();
     const t = e.getSize(new h.Vector2());
     this._context.styleManager.updateLineResolution(t.x, t.y), oe.getInstance().overrideStyleManager(
       this._context.styleManager
-    ), V.instance.events.fontNotFound.addEventListener((i) => {
+    ), O.instance.events.fontNotFound.addEventListener((i) => {
       this.events.fontNotFound.dispatch(i);
-    }), V.instance.events.fontLoaded.addEventListener((i) => {
+    }), O.instance.events.fontLoaded.addEventListener((i) => {
       this.events.fontLoaded.dispatch(i);
     }), this._subEntityTraits = Q.createDefaultTraits();
   }
@@ -10091,7 +10096,7 @@ class jr {
    * @inheritdoc
    */
   setFontMapping(e) {
-    V.instance.setFontMapping(e);
+    O.instance.setFontMapping(e);
   }
   /**
    * Sets global ltscale
@@ -10109,7 +10114,7 @@ class jr {
    * Fonts list which can't be found
    */
   get missedFonts() {
-    return V.instance.missedFonts;
+    return O.instance.missedFonts;
   }
   /**
    * Gets whether entity lineweights are displayed.
@@ -10162,7 +10167,7 @@ class jr {
    * @inheritdoc
    */
   point(e, t) {
-    return this._directCapture !== "off" ? this.tryCaptureDirectPayload({ kind: "point", point: e, style: t }) ? this.createEntity() : this.createEntity() : new wr(e, this._subEntityTraits, t, this._context);
+    return this._directCapture !== "off" ? this.tryCaptureDirectPayload({ kind: "point", point: e, style: t }) ? this.createEntity() : this.createEntity() : new Br(e, this._subEntityTraits, t, this._context);
   }
   /**
    * @inheritdoc
@@ -10191,7 +10196,7 @@ class jr {
       array: e,
       itemSize: t,
       indices: i
-    }) ? this.createEntity() : this.createEntity() : new yr(
+    }) ? this.createEntity() : this.createEntity() : new xr(
       e,
       t,
       i,
@@ -10213,7 +10218,7 @@ class jr {
    * when linked against the OuroborosNo2/realdwg-web fork.
    */
   offsetRing(e, t) {
-    const i = new Oi();
+    const i = new Vi();
     return i.add(
       new Lt(
         e.map((n) => ({ x: n.x, y: n.y })),
@@ -10254,7 +10259,7 @@ class jr {
    * @inheritdoc
    */
   image(e, t) {
-    return this._directCapture !== "off" ? (this.missDirectCapture(), this.createEntity()) : new mr(e, t, this._context);
+    return this._directCapture !== "off" ? (this.missDirectCapture(), this.createEntity()) : new pr(e, t, this._context);
   }
   /**
    * Renders one or more entities (or a block preview root) to an offscreen canvas.
@@ -10284,10 +10289,10 @@ class jr {
    * Clears all cached materials and releases its memory
    */
   dispose() {
-    this._context.styleManager.dispose(), V.instance.missedFonts = {};
+    this._context.styleManager.dispose(), O.instance.missedFonts = {};
   }
   linePoints(e) {
-    return this._directCapture !== "off" ? e.length < 2 ? (this.missDirectCapture(), this.createEntity()) : this.tryCaptureDirectPayload({ kind: "lineStrip", points: e }) ? this.createEntity() : this.createEntity() : e.length < 2 ? this.createEntity() : new pr(e, this._subEntityTraits, this._context, !1);
+    return this._directCapture !== "off" ? e.length < 2 ? (this.missDirectCapture(), this.createEntity()) : this.tryCaptureDirectPayload({ kind: "lineStrip", points: e }) ? this.createEntity() : this.createEntity() : e.length < 2 ? this.createEntity() : new yr(e, this._subEntityTraits, this._context, !1);
   }
   /**
    * Updates camera zoom value for shader materials
@@ -10296,7 +10301,7 @@ class jr {
     H.CameraZoomUniform.value = e;
   }
 }
-class Br {
+class Mr {
   /**
    * Construct one instance of this class
    * @param renderer Input renderer
@@ -10481,7 +10486,7 @@ class Br {
     }, e.update(), e;
   }
 }
-class ht extends Br {
+class ht extends Mr {
   /**
    * Calcuate the bounding box of this viewport in client window coordinate system
    */
@@ -10653,7 +10658,7 @@ class ht extends Br {
   }
 }
 export {
-  Br as AcTrBaseView,
+  Mr as AcTrBaseView,
   Kt as AcTrBatchedGroup,
   Ee as AcTrBatchedLine,
   fe as AcTrBatchedLine2,
@@ -10662,35 +10667,35 @@ export {
   Fi as AcTrCamera,
   S as AcTrEntity,
   M as AcTrEntityPreview,
-  Xr as AcTrFontLoader,
+  jr as AcTrFontLoader,
   Ti as AcTrGlyphEntity,
   L as AcTrGroup,
-  Wr as AcTrHtmlTransientManager,
-  hr as AcTrLinePatternShaders,
+  Hr as AcTrHtmlTransientManager,
+  ur as AcTrLinePatternShaders,
   I as AcTrMTextColorUtil,
   oe as AcTrMTextRenderer,
   xi as AcTrMatrixUtil,
   Si as AcTrObject,
-  $r as AcTrPreviewOverlayManager,
-  gr as AcTrRenderContext,
-  jr as AcTrRenderer,
-  fr as AcTrStyleManager,
-  Hr as AcTrTransientManager,
+  Xr as AcTrPreviewOverlayManager,
+  mr as AcTrRenderContext,
+  Yr as AcTrRenderer,
+  gr as AcTrStyleManager,
+  $r as AcTrTransientManager,
   ht as AcTrViewportView,
   ui as RTE_REBASE_THRESHOLD,
   Ki as alwaysBatchDrawPolicy,
-  Dr as alwaysUnbatchDrawPolicy,
-  zr as asAcTrMaterial,
+  Pr as alwaysUnbatchDrawPolicy,
+  Rr as asAcTrMaterial,
   di as batchOriginOffsetDistance,
-  Nr as buildAreaGeometry,
+  Ur as buildAreaGeometry,
   Qn as buildLineGeometry,
-  Ur as buildLineSegmentsGeometry,
-  Or as buildPointGeometry,
+  Wr as buildLineSegmentsGeometry,
+  Nr as buildPointGeometry,
   fi as canMergeIntoBatchOrigin,
   sr as createGradientHatchShaderMaterial,
   or as createGradientHatchShaderMaterialFromUniforms,
   cr as createHatchPatternShaderMaterial,
-  Pr as defaultBatchDrawPolicy,
+  zr as defaultBatchDrawPolicy,
   ot as disposePreviewSubset,
   gi as effectiveLayer,
   Yi as exceedsBatchOriginOffset,
@@ -10702,16 +10707,16 @@ export {
   P as isBatchGeometryActive,
   J as isBatchGeometryVisible,
   Zn as isDirectBatchRejectedMaterial,
-  kr as isHighlightCloneDrawable,
-  Rr as isHighlightOverlayDescendant,
+  Gr as isHighlightCloneDrawable,
+  kr as isHighlightOverlayDescendant,
   ji as isLargeWorldCoordinatePoint,
   bi as isObjectHierarchyVisible,
   Pt as markHighlightOverlayGroup,
   qi as patchDrawableMaterialFromCache,
   dt as resolveAnchorFromBox,
-  Fr as resolveAnchorFromPoints,
+  Dr as resolveAnchorFromPoints,
   Dt as resolveCachedMaterialRemap,
-  Gr as resolveDrawableExportMaterial,
+  Or as resolveDrawableExportMaterial,
   de as setMaterialMetadata,
   Le as syncStyleMaterialIdFromMaterials
 };

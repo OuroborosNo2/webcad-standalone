@@ -207,7 +207,14 @@ export class AcSvgStyleUtil {
 
     for (const element of pattern) {
       let len = element.elementLength
-      if (len < 0 && element.elementTypeFlag !== 0) {
+      // Preserve pen-up gaps when exporters stamp spurious complex flags
+      // (ODA CENTER: group 74 set with empty shape/text). Only flatten
+      // unsupported *real* complex gaps to a visible dash placeholder.
+      if (
+        len < 0 &&
+        element.elementTypeFlag !== 0 &&
+        this.hasRenderableComplexContent(element)
+      ) {
         len = Math.abs(len)
       }
       len *= scale
@@ -218,6 +225,15 @@ export class AcSvgStyleUtil {
     }
 
     return segments
+  }
+
+  private static hasRenderableComplexContent(
+    element: AcGiLineTypePatternElement
+  ): boolean {
+    if (element.text && element.text.length > 0) return true
+    const shapeNumber = element.shapeNumber ?? 0
+    const styleId = (element.styleObjectId ?? '').trim()
+    return shapeNumber !== 0 && styleId !== '' && styleId !== '0'
   }
 }
 

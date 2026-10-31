@@ -1,4 +1,19 @@
 import * as THREE from 'three';
+/**
+ * True when a pattern element carries real embedded shape/text content.
+ *
+ * ODA (and some exporters) stamp group-74 complex flags on plain CENTER/DASHED
+ * dashes with shapeNumber=0 / styleObjectId="0". Treating those as complex used
+ * to flip pen-up gaps into dashes and collapse the whole pattern to a solid.
+ */
+function hasRenderableComplexContent(element) {
+    var _a, _b;
+    if (element.text && element.text.length > 0)
+        return true;
+    var shapeNumber = (_a = element.shapeNumber) !== null && _a !== void 0 ? _a : 0;
+    var styleId = ((_b = element.styleObjectId) !== null && _b !== void 0 ? _b : '').trim();
+    return shapeNumber !== 0 && styleId !== '' && styleId !== '0';
+}
 var AcTrLinePatternShaders = /** @class */ (function () {
     function AcTrLinePatternShaders() {
     }
@@ -11,11 +26,11 @@ var AcTrLinePatternShaders = /** @class */ (function () {
         var ltypeElementLenArr = [];
         for (var i = 0; i < pattern.length; i++) {
             var len = pattern[i].elementLength;
-            if (len < 0 && pattern[i].elementTypeFlag !== 0) {
-                // If current element is a complex linetype element.
-                // Since we don"t support this kind of linetype now, we'll need to make its length possitive,
-                // in order to draw a line segment for this case!
-                // TODO: support complex ltype, thus we can remove unsupportedLineTypes
+            // Only rewrite unsupported *real* complex gaps to a dash placeholder.
+            // Spurious complex flags (ODA CENTER etc.) must keep pen-up signs.
+            if (len < 0 &&
+                pattern[i].elementTypeFlag !== 0 &&
+                hasRenderableComplexContent(pattern[i])) {
                 len = Math.abs(len);
             }
             len *= scale;

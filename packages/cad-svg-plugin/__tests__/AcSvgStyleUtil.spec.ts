@@ -137,6 +137,49 @@ describe('AcSvgStyleUtil', () => {
     expect(attrs['stroke-dasharray']).toBe('10 6')
   })
 
+  it('keeps ODA CENTER pen-up gaps when complex flags have no shape/text', () => {
+    // celtscale=2 in ctx → lengths ×2; abs for dasharray alternation
+    const attrs = AcSvgStyleUtil.strokeAttributes(
+      createTraits({
+        lineType: {
+          type: 'UserSpecified',
+          name: 'CENTER',
+          standardFlag: 0,
+          description: '____ _ ____',
+          totalPatternLength: 47.4,
+          pattern: [
+            {
+              elementLength: 22,
+              elementTypeFlag: 4,
+              shapeNumber: 0,
+              styleObjectId: '0'
+            },
+            {
+              elementLength: -8.5,
+              elementTypeFlag: 4,
+              shapeNumber: 0,
+              styleObjectId: '0'
+            },
+            {
+              elementLength: 8.5,
+              elementTypeFlag: 4,
+              shapeNumber: 0,
+              styleObjectId: '0'
+            },
+            {
+              elementLength: -8.5,
+              elementTypeFlag: 4,
+              shapeNumber: 0,
+              styleObjectId: '0'
+            }
+          ]
+        }
+      }),
+      ctx
+    )
+    expect(attrs['stroke-dasharray']).toBe('44 17 17 17')
+  })
+
   it('renders path tags with attributes', () => {
     const tag = AcSvgStyleUtil.tag('path', { d: 'M0,0 L1,1', stroke: '#000' })
     expect(tag).toContain('d="M0,0 L1,1"')

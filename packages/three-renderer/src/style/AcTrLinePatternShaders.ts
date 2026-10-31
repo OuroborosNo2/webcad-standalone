@@ -1,6 +1,22 @@
 import { AcGiLineTypePatternElement } from '@mlightcad/data-model'
 import * as THREE from 'three'
 
+/**
+ * True when a pattern element carries real embedded shape/text content.
+ *
+ * ODA (and some exporters) stamp group-74 complex flags on plain CENTER/DASHED
+ * dashes with shapeNumber=0 / styleObjectId="0". Treating those as complex used
+ * to flip pen-up gaps into dashes and collapse the whole pattern to a solid.
+ */
+function hasRenderableComplexContent(
+  element: AcGiLineTypePatternElement
+): boolean {
+  if (element.text && element.text.length > 0) return true
+  const shapeNumber = element.shapeNumber ?? 0
+  const styleId = (element.styleObjectId ?? '').trim()
+  return shapeNumber !== 0 && styleId !== '' && styleId !== '0'
+}
+
 export class AcTrLinePatternShaders {
   /**
    * Creates line shader by given pattern.
@@ -18,11 +34,13 @@ export class AcTrLinePatternShaders {
     const ltypeElementLenArr: number[] = []
     for (let i = 0; i < pattern.length; i++) {
       let len = pattern[i].elementLength
-      if (len < 0 && pattern[i].elementTypeFlag !== 0) {
-        // If current element is a complex linetype element.
-        // Since we don"t support this kind of linetype now, we'll need to make its length possitive,
-        // in order to draw a line segment for this case!
-        // TODO: support complex ltype, thus we can remove unsupportedLineTypes
+      // Only rewrite unsupported *real* complex gaps to a dash placeholder.
+      // Spurious complex flags (ODA CENTER etc.) must keep pen-up signs.
+      if (
+        len < 0 &&
+        pattern[i].elementTypeFlag !== 0 &&
+        hasRenderableComplexContent(pattern[i])
+      ) {
         len = Math.abs(len)
       }
       len *= scale
