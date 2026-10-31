@@ -172,7 +172,13 @@ var AcSvgStyleUtil = /** @class */ (function () {
             for (var pattern_1 = __values(pattern), pattern_1_1 = pattern_1.next(); !pattern_1_1.done; pattern_1_1 = pattern_1.next()) {
                 var element = pattern_1_1.value;
                 var len = element.elementLength;
-                if (len < 0 && element.elementTypeFlag !== 0) {
+                // SVG dasharray alternates by index after abs(); preserve pen-up length
+                // even when exporters stamp spurious complex flags (ODA CENTER).
+                // Real unsupported complex gaps are still flattened to a visible dash
+                // placeholder so the pattern does not vanish.
+                if (len < 0 &&
+                    element.elementTypeFlag !== 0 &&
+                    this.hasRenderableComplexContent(element)) {
                     len = Math.abs(len);
                 }
                 len *= scale;
@@ -190,6 +196,18 @@ var AcSvgStyleUtil = /** @class */ (function () {
             finally { if (e_1) throw e_1.error; }
         }
         return segments;
+    };
+    /**
+     * True when a pattern element carries real embedded shape/text content.
+     * Spurious group-74 flags with empty shape/text must not rewrite gaps.
+     */
+    AcSvgStyleUtil.hasRenderableComplexContent = function (element) {
+        var _a, _b;
+        if (element.text && element.text.length > 0)
+            return true;
+        var shapeNumber = (_a = element.shapeNumber) !== null && _a !== void 0 ? _a : 0;
+        var styleId = ((_b = element.styleObjectId) !== null && _b !== void 0 ? _b : '').trim();
+        return shapeNumber !== 0 && styleId !== '' && styleId !== '0';
     };
     return AcSvgStyleUtil;
 }());

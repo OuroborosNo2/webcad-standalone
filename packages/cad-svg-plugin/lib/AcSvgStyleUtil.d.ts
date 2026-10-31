@@ -28,5 +28,10 @@ export declare class AcSvgStyleUtil {
     private static resolveOpacity;
     private static strokeDasharray;
     private static patternToDashSegments;
+    /**
+     * True when a pattern element carries real embedded shape/text content.
+     * Spurious group-74 flags with empty shape/text must not rewrite gaps.
+     */
+    private static hasRenderableComplexContent;
 }
 //# sourceMappingURL=AcSvgStyleUtil.d.ts.map
