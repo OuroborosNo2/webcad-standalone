@@ -1,5 +1,5 @@
 import { AcApDocManager as oe, AcEdPromptEntityOptions as Pu, AcEdPromptStatus as Ln, AcApI18n as At, AcEdOpenMode as Bn, ACAP_UNTITLED_DOC_TITLE as qp, eventBus as ut, AcApAnnotation as fl, AcApBaseRevCmd as Xp, acapRunServiceEdit as Kp, LAYER_EDIT_LABEL as Qp, AcApLayerService as gl, AcApSettingManager as Zt, AcApXrefManager as qa, AcApFontUtil as Pt, ML_UI_MOBILE_MEDIA_QUERY as Jp, AcEdPromptBoxOptions as em, AcApBlockPreviewConvertor as Xr, isInsertableBlockName as ra, formatMemoryBytes as Et, AcApMemoryProfiler as Du, MLIGHTCAD_ICON_SVG as tm, AcApBlockInsertSession as Eu, acapRunDatabaseEdit as _n, AcEdPromptPointOptions as nm, AcEdPromptDistanceOptions as Kr, AcEdPromptAngleOptions as am, ML_UI_MOBILE_MAX_WIDTH as om, AcApCacheFontCmd as im, AcApConvertToDxfCmd as Iu, AcApQNewCmd as Ru, AcApOpenCmd as Ou, AcGiTextParagraphAlignment as na, AcEdMTextEditor as $o, POLARMODE_POLAR_TRACKING as lm, togglePolarTracking as rm, isOpenFileProgressComplete as sm, AcEdCommandStack as Rt, AcApOpenFileProfiler as Vu, AcEdSelectionFilter as cm, AcEdCommand as Ht, AcApHatchCmd as um } from "@mlightcad/cad-simple-viewer";
-import { formatMemoryBytes as iB, isInsertableBlockName as lB } from "@mlightcad/cad-simple-viewer";
+import { formatMemoryBytes as nB, isInsertableBlockName as aB } from "@mlightcad/cad-simple-viewer";
 import { ref as $, reactive as xt, onMounted as ht, onUnmounted as Lt, computed as P, readonly as An, watch as be, onScopeDispose as Fu, defineComponent as de, openBlock as f, createElementBlock as M, createElementVNode as g, Fragment as xe, renderList as Le, unref as r, normalizeStyle as We, toDisplayString as H, withDirectives as Ut, withKeys as no, vModelText as dm, createVNode as y, withCtx as x, renderSlot as gt, shallowRef as Ea, createApp as pm, h as Ma, createStaticVNode as ln, nextTick as pt, createBlock as j, resolveDynamicComponent as Re, createCommentVNode as ve, createTextVNode as _e, withModifiers as nt, normalizeClass as Ce, mergeProps as oa, useCssVars as ii, provide as Nu, createSlots as $u, inject as rr, resolveComponent as mm, markRaw as en, toRaw as li, useModel as ya, mergeModels as Yn, vShow as Xt, useSlots as hm, onBeforeUnmount as ri, pushScopeId as Uu, popScopeId as Hu, defineAsyncComponent as fm, toRef as gm, isRef as ju, Teleport as vm, watchEffect as Qr } from "vue";
 import { AcDbAttribute as Gu, AcDbBlockReference as bm, AcDbAttributeDefinition as vl, AcGePoint2d as ym, AcDbSystemVariables as Ge, AcDbSysVarManager as vt, AcCmColor as et, AcDbDatabaseConverterManager as wm, AcLyLayerGroup as _m, AcLyLayerFilter as km, acdbHostApplicationServices as Wu, DEFAULT_TEXT_STYLE as Xa, AcDbTextStyleTableRecord as xm, AcGeBox2d as Sm, accmYieldForPaint as Cm, acgiForegroundColorForBackground as zo, ACGI_PAPER_SPACE_BACKGROUND as fo, AcGiContext as Jr, AcCmTransparency as wa, AcGiLineWeight as Tt, AcDbTextVerticalMode as rt, AcDbTextHorizontalMode as st, AcGePoint3d as Ra, AcDbMText as Tm, AcDbUnitsValue as $e, AcDbAngleUnits as pa, AcDbLinearUnits as Gt, AcCmColorMethod as Mm, AcDbPatSvgRenderer as Am, AcDbPredefinedAcadIsoPat as Lm, DEFAULT_HATCH_PATTERN_IMPERIAL as Mn, log as bl, AcDbHatch as Po, AcDbOsnapMode as Jn, acdbHasOsnapMode as Bm, acdbToggleOsnapMode as zm, AcDbDxfCode as jn, AcDbHatchObjectType as ma, HATCH_PATTERN_SOLID as Oa, DEFAULT_GRADIENT_HATCH_NAME as Yu, AcDbHatchPatternType as Pm } from "@mlightcad/data-model";
 import { createI18n as Dm, useI18n as Ke } from "vue-i18n";
@@ -24356,7 +24356,7 @@ class Wt {
     return typeof s == "number" ? s : i;
   }
 }
-let Vl = class {
+class Vl {
   static createDefaultTraits() {
     return {
       color: new et(),
@@ -24403,7 +24403,7 @@ let Vl = class {
       drawOrder: 0
     };
   }
-};
+}
 const Ci = new me.Color(583902), Er = new me.Color(6750200);
 class fa {
   /**
@@ -24517,7 +24517,7 @@ let Ir = class {
 function Nl(t) {
   return t.getAttribute("instanceStart") && t.getAttribute("instanceEnd") ? "line2" : t.getIndex() ? "indexed" : "vertex";
 }
-let Cv = class extends Ir {
+class Cv extends Ir {
   collapse(e, n) {
     const a = e.getIndex();
     if (!a || n.indexStart == null || n.indexStart < 0)
@@ -24538,7 +24538,8 @@ let Cv = class extends Ir {
     const o = (a = n.hiddenDrawSnapshot) == null ? void 0 : a.indices, i = e.getIndex();
     return !o || !i || n.indexStart == null || n.indexStart < 0 ? !1 : (i.array.set(o, n.indexStart), i.needsUpdate = !0, delete n.hiddenDrawSnapshot, !0);
   }
-}, Tv = class extends Ir {
+}
+class Tv extends Ir {
   collapse(e, n) {
     const a = e.getAttribute("instanceStart"), o = e.getAttribute("instanceEnd");
     if (!a || !o || n.vertexCount <= 0)
@@ -24567,7 +24568,8 @@ let Cv = class extends Ir {
     const l = n.vertexStart;
     return o.array.set(a.instanceStart, l * 3), i.array.set(a.instanceEnd, l * 3), o.needsUpdate = !0, i.needsUpdate = !0, delete n.hiddenDrawSnapshot, !0;
   }
-}, Mv = class extends Ir {
+}
+let Mv = class extends Ir {
   collapse(e, n) {
     const a = e.getAttribute("position");
     if (!a || n.vertexCount <= 0)
@@ -30854,7 +30856,7 @@ const d_ = { render: u_ }, p_ = { class: "ml-base-dialog-header" }, m_ = { class
       }, 8, ["modelValue"])
     ]));
   }
-}), JL = /* @__PURE__ */ Ze(S_, [["__scopeId", "data-v-5628dd65"]]), C_ = { class: "ml-ribbon-item-host__content ml-ribbon-dropdown__content" }, T_ = { class: "ml-ribbon-item-host__text-row ml-ribbon-dropdown__text-row" }, M_ = { class: "ml-ribbon-item-host__label ml-ribbon-dropdown__label" }, A_ = { class: "ml-block-insert-gallery__header" }, L_ = {
+}), XL = /* @__PURE__ */ Ze(S_, [["__scopeId", "data-v-5628dd65"]]), C_ = { class: "ml-ribbon-item-host__content ml-ribbon-dropdown__content" }, T_ = { class: "ml-ribbon-item-host__text-row ml-ribbon-dropdown__text-row" }, M_ = { class: "ml-ribbon-item-host__label ml-ribbon-dropdown__label" }, A_ = { class: "ml-block-insert-gallery__header" }, L_ = {
   key: 0,
   class: "ml-block-insert-gallery__empty"
 }, B_ = {
@@ -43279,7 +43281,7 @@ const un = (t) => (Uu("data-v-7483c1ce"), t = t(), Hu(), t), tT = {
       }, 8, ["color", "css-color", "line-weight", "disabled"]);
     };
   }
-}), eB = /* @__PURE__ */ Ze(S7, [["__scopeId", "data-v-b913ced9"]]), C7 = { class: "ml-main-menu-export-trigger" }, T7 = /* @__PURE__ */ de({
+}), KL = /* @__PURE__ */ Ze(S7, [["__scopeId", "data-v-b913ced9"]]), C7 = { class: "ml-main-menu-export-trigger" }, T7 = /* @__PURE__ */ de({
   __name: "MlMainMenu",
   setup(t) {
     const { t: e } = Ke(), n = In(), a = async (o) => {
@@ -47020,7 +47022,7 @@ const xM = ["aria-disabled"], SM = ["disabled", "aria-expanded"], CM = /* @__PUR
       }, 8, ["visible", "disabled"])
     ]));
   }
-}), tB = /* @__PURE__ */ Ze(MM, [["__scopeId", "data-v-acbf0e66"]]), AM = { class: "ml-notification-item-icon" }, LM = { class: "ml-notification-item-content" }, BM = { class: "ml-notification-item-header" }, zM = { class: "ml-notification-item-title" }, PM = { class: "ml-notification-item-actions" }, DM = {
+}), QL = /* @__PURE__ */ Ze(MM, [["__scopeId", "data-v-acbf0e66"]]), AM = { class: "ml-notification-item-icon" }, LM = { class: "ml-notification-item-content" }, BM = { class: "ml-notification-item-header" }, zM = { class: "ml-notification-item-title" }, PM = { class: "ml-notification-item-actions" }, DM = {
   key: 0,
   class: "ml-notification-item-message"
 }, EM = { class: "ml-notification-item-footer" }, IM = { class: "ml-notification-item-time" }, RM = /* @__PURE__ */ de({
@@ -47905,7 +47907,7 @@ const _A = { class: "ml-cad-main" }, kA = {
 }, xA = {
   key: 1,
   class: "ml-cad-footer"
-}, nB = /* @__PURE__ */ de({
+}, JL = /* @__PURE__ */ de({
   __name: "MlCadViewer",
   props: {
     textWorkspace: { type: Boolean },
@@ -49383,10 +49385,10 @@ export {
   L3 as MlAttEditDlg,
   xn as MlBaseDialog,
   _p as MlBaseDrawStyleToolbar,
-  JL as MlBaseInputNumber,
+  XL as MlBaseInputNumber,
   V_ as MlBlockInsertGallery,
   _S as MlBlocksPalette,
-  nB as MlCadViewer,
+  JL as MlCadViewer,
   ai as MlColorDropdown,
   kb as MlColorIndexPicker,
   Sp as MlColorPickerDlg,
@@ -49404,7 +49406,7 @@ export {
   Gx as MlHatchPatternDropdown,
   Pp as MlHatchPatternPanel,
   x7 as MlLanguageSelector,
-  eB as MlLayerDrawStyleToolbar,
+  KL as MlLayerDrawStyleToolbar,
   Dp as MlLayerSelect,
   Bk as MlLayerTable,
   XM as MlLayoutTabs,
@@ -49419,7 +49421,7 @@ export {
   J3 as MlPointStyleDlg,
   n5 as MlQuickSelectDlg,
   CM as MlRibbonCommands,
-  tB as MlRibbonHatchPatternButton,
+  QL as MlRibbonHatchPatternButton,
   tM as MlRibbonLanguageSelector,
   uM as MlRibbonMTextHeightSelect,
   Di as MlRibbonPropertyColorDropdown,
@@ -49447,7 +49449,7 @@ export {
   ms as entityPropEnum,
   ps as entityPropName,
   lh as findAttributePrompt,
-  iB as formatMemoryBytes,
+  nB as formatMemoryBytes,
   PA as formatOpenFileProfileText,
   di as getColorThemeFromDatabase,
   WL as getCountListGroups,
@@ -49460,7 +49462,7 @@ export {
   yl as isAttributedBlockReference,
   _l as isDark,
   ff as isFavoriteBlock,
-  lB as isInsertableBlockName,
+  aB as isInsertableBlockName,
   jo as isSupportedLocale,
   ts as listBlockAttributes,
   _d as listFavoriteBlockNames,

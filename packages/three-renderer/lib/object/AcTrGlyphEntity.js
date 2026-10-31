@@ -76,6 +76,7 @@ import * as THREE from 'three';
 import { AcTrMTextRenderer } from '../renderer/AcTrMTextRenderer';
 import { AcTrMTextColorUtil, AcTrSubEntityTraitsUtil } from '../util';
 import { AcTrBufferGeometryUtil } from '../util/AcTrBufferGeometryUtil';
+import { bakeMeshGlyphWeight } from '../util/AcTrMeshGlyphWeightBake';
 import { getSceneDrawableUserData, resolveMTextRenderRoot } from '../util/AcTrObjectUserData';
 import { AcTrEntity } from './AcTrEntity';
 /** Scratch box reused by {@link AcTrGlyphEntity.raycast} during bbox fallback. */
@@ -251,6 +252,10 @@ var AcTrGlyphEntity = /** @class */ (function (_super) {
     AcTrGlyphEntity.prototype.attachRendered = function (rendered) {
         this.add(rendered);
         var renderRoot = resolveMTextRenderRoot(rendered);
+        // G6: dilate filled TTF/OTF glyph meshes so Plot ink matches SHX/bigfont
+        // weight. Must run before flatten/batch so scene+PDF share the bake.
+        // SHX stroke leaves are skipped inside bakeMeshGlyphWeight.
+        bakeMeshGlyphWeight(renderRoot);
         if (this.resolveDrawMode() === 'unbatch') {
             this.markDrawableUnbatched(renderRoot);
             AcTrMTextColorUtil.storeTextEntityTraitsOnDrawable(renderRoot, this._entityTraits);

@@ -16,6 +16,7 @@ import {
   AcTrSubEntityTraitsUtil
 } from '../util'
 import { AcTrBufferGeometryUtil } from '../util/AcTrBufferGeometryUtil'
+import { bakeMeshGlyphWeight } from '../util/AcTrMeshGlyphWeightBake'
 import {
   getSceneDrawableUserData,
   resolveMTextRenderRoot
@@ -254,6 +255,10 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
   protected attachRendered(rendered: MTextObject) {
     this.add(rendered)
     const renderRoot = resolveMTextRenderRoot(rendered)
+    // G6: dilate filled TTF/OTF glyph meshes so Plot ink matches SHX/bigfont
+    // weight. Must run before flatten/batch so scene+PDF share the bake.
+    // SHX stroke leaves are skipped inside bakeMeshGlyphWeight.
+    bakeMeshGlyphWeight(renderRoot)
     if (this.resolveDrawMode() === 'unbatch') {
       this.markDrawableUnbatched(renderRoot)
       AcTrMTextColorUtil.storeTextEntityTraitsOnDrawable(
